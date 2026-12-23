@@ -49,10 +49,16 @@ GAIN_MINIMAL = 0.05
 
 DELAI_MAX_S = 300  # garde-fou par appel externe
 
+#: Quand la passe images suffit déjà, la version sans perte n'est qu'un essai : elle
+#: gagne rarement, et peut durer plus que tout le reste sur un gros scan. L'attendre
+#: ferait dépasser le délai du worker à une pièce déjà prête.
+DELAI_ESSAI_S = 2
 
-def _executer(commande: list[str], codes_acceptes: tuple[int, ...] = (0,)) -> None:
+
+def _executer(commande: list[str], codes_acceptes: tuple[int, ...] = (0,),
+              delai_s: float = DELAI_MAX_S) -> None:
     resultat = subprocess.run(
-        commande, capture_output=True, text=True, timeout=DELAI_MAX_S
+        commande, capture_output=True, text=True, timeout=delai_s
     )
     if resultat.returncode not in codes_acceptes:
         outil = Path(commande[0]).name
@@ -69,7 +75,7 @@ def _sous_echantillonner(entree: Path, sortie: Path, dpi: int, placements=None) 
     return images.sous_echantillonner(entree, sortie, dpi, placements)
 
 
-def _optimiser_sans_perte(entree: Path, sortie: Path) -> None:
+def _optimiser_sans_perte(entree: Path, sortie: Path, delai_s: float = DELAI_MAX_S) -> None:
     # code 3 = « succès avec avertissements » : qpdf a écrit une sortie
     # exploitable malgré des irrégularités du fichier source (fréquent sur des
     # PDF réels) — la vérification d'intégrité tranchera, pas le code retour
@@ -80,7 +86,7 @@ def _optimiser_sans_perte(entree: Path, sortie: Path) -> None:
         "--recompress-flate",
         str(entree),
         str(sortie),
-    ], codes_acceptes=(0, 3))
+    ], codes_acceptes=(0, 3), delai_s=delai_s)
 
 
 @dataclass(frozen=True)
@@ -152,9 +158,9 @@ def _tenter_images(ctx: _Contexte) -> Tentative | None:
     return Tentative(chemin, "DOWNSAMPLED", PLANCHER_LISIBILITE_DPI, images=images)
 
 
-def _sans_perte(ctx: _Contexte) -> Tentative:
+def _sans_perte(ctx: _Contexte, delai_s: float = DELAI_MAX_S) -> Tentative:
     chemin = ctx.dossier / "sans_perte.pdf"
-    _optimiser_sans_perte(ctx.entree, chemin)
+    _optimiser_sans_perte(ctx.entree, chemin, delai_s)
     return Tentative(chemin, "LOSSLESS", ctx.dpi)
 
 
@@ -173,26 +179,40 @@ def _verifier_candidat(ctx: _Contexte, tentative: Tentative) -> None:
         verifier_rendu(ctx.entree, tentative.chemin)
 
 
-def _meilleure_tentative(ctx: _Contexte) -> Tentative | None:
-    """La plus légère qui préserve le document. Le gain ne vaut rien si le contenu souffre.
-
-    Le sans-perte est toujours essayé : il gagne parfois sur la passe images, et
-    livre alors les images d'origine."""
-    tentatives, echec = [_tenter_images(ctx)], None
-    try:
-        tentatives.append(_sans_perte(ctx))
-    except Exception as erreur:
-        echec = f"optimisation sans perte inapplicable ({str(erreur)[:160]})"
-    for tentative in classer([t for t in tentatives if t]):
+def _premiere_fidele(ctx: _Contexte, tentatives: list[Tentative]) -> Tentative | None:
+    for tentative in classer(tentatives):
         try:
             _verifier_candidat(ctx, tentative)
             return tentative
         except Exception as erreur:
             ctx.signaler(f"vérification d'intégrité échouée ({str(erreur)[:200]}) — "
                          "version écartée")
-    if echec:  # sans effet, donc sans intérêt pour l'appelant, si l'autre version a suffi
-        ctx.signaler(echec)
     return None
+
+
+def _meilleure_tentative(ctx: _Contexte) -> Tentative | None:
+    """La plus légère qui préserve le document. Le gain ne vaut rien si le contenu souffre.
+
+    La version sans perte est toujours essayée : elle gagne parfois sur la passe
+    images, et livre alors les images d'origine. Un essai court si la passe images
+    suffit déjà ; tout le temps nécessaire si elle est la seule issue."""
+    images = _tenter_images(ctx)
+    if images is not None and ctx.gain_suffisant(images):
+        tentatives, sans_perte_essaye = [images], True
+        try:
+            tentatives.append(_sans_perte(ctx, DELAI_ESSAI_S))
+        except Exception:  # trop long ou impossible : repris plus bas s'il devient nécessaire
+            sans_perte_essaye = False
+        retenue = _premiere_fidele(ctx, tentatives)
+        if retenue is not None or sans_perte_essaye:
+            return retenue
+        images = None  # écartée : ne pas la revérifier
+    tentatives = [images] if images is not None else []
+    try:
+        tentatives.append(_sans_perte(ctx))
+    except Exception as erreur:
+        ctx.signaler(f"optimisation sans perte inapplicable ({str(erreur)[:160]})")
+    return _premiere_fidele(ctx, tentatives)
 
 
 def _viser_taille(ctx: _Contexte, base: Tentative, taille_cible_mo: float) -> Tentative:

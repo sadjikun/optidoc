@@ -7,12 +7,16 @@ signatures, PDF/A entrant, invariants — sur documents synthétiques.
 from __future__ import annotations
 
 import hashlib
+import subprocess
+import time
 from dataclasses import dataclass
 
 import pytest
 from hypothesis import assume, given, settings, strategies as st
 
 from app.moteur.compression import (
+    DELAI_ESSAI_S,
+    DELAI_MAX_S,
     GAIN_MINIMAL,
     PLANCHER_LISIBILITE_DPI,
     classer,
@@ -129,7 +133,7 @@ def test_petit_gain_garde_s_il_fait_tenir_la_cible(scan_200dpi, tmp_path, monkey
     taille = scan_200dpi.stat().st_size
     _tailles(monkeypatch, dict.fromkeys((150, 120, 100), int(taille * 0.98)))
     monkeypatch.setattr("app.moteur.compression._optimiser_sans_perte",
-                        lambda e, s: s.write_bytes(e.read_bytes()))
+                        lambda e, s, *_: s.write_bytes(e.read_bytes()))
     sans = compresser(scan_200dpi, tmp_path / "a.pdf")
     assert sans.transformations[0]["raison"] == "INSUFFICIENT_GAIN"
     avec = compresser(scan_200dpi, tmp_path / "b.pdf", taille_cible_mo=taille * 0.99 / 1e6)
@@ -245,7 +249,48 @@ def test_la_plus_legere_des_versions_fideles(scan_200dpi, tmp_path, monkeypatch,
 
     monkeypatch.setattr("app.moteur.compression._verifier_candidat", controle)
     monkeypatch.setattr("app.moteur.compression._optimiser_sans_perte",
-                        lambda e, s: s.write_bytes(b"x" * sans_perte))
+                        lambda e, s, *_: s.write_bytes(b"x" * sans_perte))
     rapport = compresser(scan_200dpi, tmp_path / "s.pdf")
     assert rapport.transformations[0]["methode"] == attendue
     assert rapport.taille_apres == (sans_perte if attendue == "LOSSLESS" else images)
+
+
+@pytest.mark.parametrize("images,infidele,attendue,delais", [
+    (7_000, None, "DOWNSAMPLED", [DELAI_ESSAI_S]),                       # prête : on n'attend pas
+    (7_000, "DOWNSAMPLED", "LOSSLESS", [DELAI_ESSAI_S, DELAI_MAX_S]),    # seule issue : on attend
+    (10 ** 9, None, "LOSSLESS", [DELAI_MAX_S]),
+])
+def test_un_essai_lent_ne_retarde_pas_une_piece_prete(scan_200dpi, tmp_path, monkeypatch, images,
+                                                      infidele, attendue, delais):
+    """qpdf a besoin de 60 s : seulement si rien d'autre n'est livrable."""
+    _tailles(monkeypatch, {150: images})
+    demandes = []
+
+    def lent(entree, sortie, delai_s=DELAI_MAX_S):
+        demandes.append(delai_s)
+        if delai_s < 60:
+            raise subprocess.TimeoutExpired("qpdf", delai_s)
+        sortie.write_bytes(b"x" * 6_000)
+
+    def controle(_ctx, tentative):
+        if tentative.methode == infidele:
+            raise RuntimeError("infidèle (simulé)")
+
+    monkeypatch.setattr("app.moteur.compression._optimiser_sans_perte", lent)
+    monkeypatch.setattr("app.moteur.compression._verifier_candidat", controle)
+    rapport = compresser(scan_200dpi, tmp_path / "s.pdf")
+    assert rapport.transformations[0]["methode"] == attendue
+    assert demandes == delais
+    assert not any("sans perte" in a for a in rapport.avertissements)
+
+
+def test_le_delai_de_l_essai_arrete_vraiment_qpdf(scan_200dpi, tmp_path, monkeypatch):
+    faux = tmp_path / "qpdf"
+    faux.write_text("#!/bin/sh\nexec sleep 30\n")
+    faux.chmod(0o755)
+    monkeypatch.setattr("app.moteur.compression.QPDF", str(faux))
+    monkeypatch.setattr("app.moteur.compression.DELAI_ESSAI_S", 0.3)
+    debut = time.monotonic()
+    rapport = compresser(scan_200dpi, tmp_path / "s.pdf")
+    assert rapport.transformations[0]["methode"] == "DOWNSAMPLED"
+    assert time.monotonic() - debut < 10
