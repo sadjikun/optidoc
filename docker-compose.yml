@@ -23,7 +23,7 @@ x-limites: &limites
 
 services:
   worker:
-    image: ${OPTIDOC_IMAGE:-optidoc:0.8.0}
+    image: ${OPTIDOC_IMAGE:-optidoc:0.9.0}
     build: .
     command: ["python", "-m", "app.worker.superviseur"]
     environment:
@@ -61,7 +61,7 @@ services:
       start_period: 5s
 
   api:
-    image: ${OPTIDOC_IMAGE:-optidoc:0.8.0}
+    image: ${OPTIDOC_IMAGE:-optidoc:0.9.0}
     pull_policy: never
     command: ["uvicorn", "app.api.application:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-graceful-shutdown", "6"]
     environment:

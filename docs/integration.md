@@ -118,7 +118,7 @@ Avec le fichier envoyé, le PDF reçu et le rapport (la valeur de l'en-tête, da
 outil refait les constats et dit s'ils correspondent :
 
 ```bash
-docker run --rm --network none -v "$PWD:/pieces:ro" optidoc:0.8.0 \
+docker run --rm --network none -v "$PWD:/pieces:ro" optidoc:0.9.0 \
   python -m app.outils.verifier_rapport /pieces/original.jpg /pieces/recu.pdf /pieces/rapport.json
 ```
 

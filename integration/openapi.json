@@ -864,7 +864,7 @@
     "description": "Pour une pièce externe, choisissez **kyc**. Lisez **decision** avant de classer le PDF : **REVIEW_REQUIRED** demande un examen humain, même après un succès HTTP. Le service supprime les fichiers temporaires et journalise des informations techniques.\n\n**Intégration** : `POST /v1/normaliser` (multipart, champ `fichier`, paramètre `profil`). La réponse est le PDF ; le rapport JSON est dans l'en-tête `X-OptiDoc-Rapport` (schéma `RapportV1`). Les erreurs sont au format RFC 9457 (`application/problem+json`) avec un `code` stable.\n\n**Corrélation** : envoyez `X-Request-ID` (1-128 caractères `A-Za-z0-9._:-`) ; il est renvoyé dans la réponse, le rapport et le journal d'audit. Sinon OptiDoc en génère un.\n\n**Authentification** : si le serveur définit `OPTIDOC_API_KEY`, chaque appel doit porter l'en-tête `X-API-Key`, sauf les sondes `/health/*` et les pages web.",
     "summary": "Préparer un justificatif et savoir s’il peut être classé ou doit être examiné.",
     "title": "OptiDoc",
-    "version": "0.8.0"
+    "version": "0.9.0"
   },
   "openapi": "3.1.0",
   "paths": {
