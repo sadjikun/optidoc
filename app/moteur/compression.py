@@ -145,32 +145,25 @@ def _tenter_images(ctx: _Contexte) -> Tentative | None:
     try:
         images = _sous_echantillonner(ctx.entree, chemin, PLANCHER_LISIBILITE_DPI, ctx.placements)
     except Exception as erreur:
-        ctx.signaler(f"passe images inapplicable ({str(erreur)[:160]}) — repli sans perte")
+        ctx.signaler(f"passe images inapplicable ({str(erreur)[:160]})")
         return None
     if ctx.dpi is None or ctx.dpi <= PLANCHER_LISIBILITE_DPI * MARGE_SANS_ACTION:
         return Tentative(chemin, "RECOMPRESSED", ctx.dpi, images=images)
     return Tentative(chemin, "DOWNSAMPLED", PLANCHER_LISIBILITE_DPI, images=images)
 
 
-def _sans_perte(ctx: _Contexte, nom: str) -> Tentative:
-    chemin = ctx.dossier / nom
+def _sans_perte(ctx: _Contexte) -> Tentative:
+    chemin = ctx.dossier / "sans_perte.pdf"
     _optimiser_sans_perte(ctx.entree, chemin)
     return Tentative(chemin, "LOSSLESS", ctx.dpi)
 
 
-def _meilleure_tentative(ctx: _Contexte) -> Tentative | None:
-    """La passe images, ou le sans-perte si elle échoue ou n'apporte rien."""
-    images = _tenter_images(ctx)
-    if images is not None and ctx.gain_suffisant(images):
-        return images
-    try:
-        alternative = _sans_perte(ctx, "sans_perte.pdf")
-    except Exception as erreur:
-        ctx.signaler(f"optimisation sans perte inapplicable ({str(erreur)[:160]})")
-        return images
-    if images is None or alternative.taille < images.taille:
-        return alternative
-    return images
+def classer(tentatives: list[Tentative]) -> list[Tentative]:
+    """De la plus légère à la plus lourde ; à poids égal, celle sans perte d'abord.
+
+    Livrer la première qui passe la vérification garantit qu'aucune autre, fidèle,
+    n'est à la fois plus légère et au moins aussi bonne."""
+    return sorted(tentatives, key=lambda t: (t.taille, t.images is not None))
 
 
 def _verifier_candidat(ctx: _Contexte, tentative: Tentative) -> None:
@@ -180,22 +173,26 @@ def _verifier_candidat(ctx: _Contexte, tentative: Tentative) -> None:
         verifier_rendu(ctx.entree, tentative.chemin)
 
 
-def _valider(ctx: _Contexte, tentative: Tentative) -> Tentative | None:
-    """La tentative si elle préserve les invariants du document, sinon le
-    sans-perte (il ne réécrit pas le contenu), sinon rien.
+def _meilleure_tentative(ctx: _Contexte) -> Tentative | None:
+    """La plus légère qui préserve le document. Le gain ne vaut rien si le contenu souffre.
 
-    Le gain ne vaut rien si le contenu souffre."""
+    Le sans-perte est toujours essayé : il gagne parfois sur la passe images, et
+    livre alors les images d'origine."""
+    tentatives, echec = [_tenter_images(ctx)], None
     try:
-        _verifier_candidat(ctx, tentative)
-        return tentative
+        tentatives.append(_sans_perte(ctx))
     except Exception as erreur:
-        ctx.signaler(f"vérification d'intégrité échouée ({str(erreur)[:200]}) — repli sans perte")
-    try:
-        secours = _sans_perte(ctx, "secours_sans_perte.pdf")
-        verifier(ctx.empreinte, secours.chemin)
-        return secours
-    except Exception:
-        return None
+        echec = f"optimisation sans perte inapplicable ({str(erreur)[:160]})"
+    for tentative in classer([t for t in tentatives if t]):
+        try:
+            _verifier_candidat(ctx, tentative)
+            return tentative
+        except Exception as erreur:
+            ctx.signaler(f"vérification d'intégrité échouée ({str(erreur)[:200]}) — "
+                         "version écartée")
+    if echec:  # sans effet, donc sans intérêt pour l'appelant, si l'autre version a suffi
+        ctx.signaler(echec)
+    return None
 
 
 def _viser_taille(ctx: _Contexte, base: Tentative, taille_cible_mo: float) -> Tentative:
@@ -287,11 +284,8 @@ def _conformiser(sortie: Path, empreinte: dict, rapport: Rapport) -> bool:
 
 
 def _choisir(ctx: _Contexte, taille_cible_mo: float | None) -> Tentative | None:
-    """Essayer, viser la taille, vérifier. None = rien de fiable à livrer."""
+    """Essayer, vérifier, viser la taille. None = rien de fiable à livrer."""
     tentative = _meilleure_tentative(ctx)
-    if tentative is None:
-        return None
-    tentative = _valider(ctx, tentative)
     if tentative is not None and taille_cible_mo:
         tentative = _viser_taille(ctx, tentative, taille_cible_mo)
     images = (tentative.images if tentative else None) or {}
@@ -325,7 +319,8 @@ def compresser(
     - résolution effective > plancher → sous-échantillonnage au plancher (150 dpi) ;
     - résolution déjà ≤ plancher → recompression des images à résolution conservée
       (Flate → JPEG maîtrisé) ;
-    - si la recompression n'apporte rien ou échoue → repli sur le sans-perte ;
+    - une version sans perte est toujours essayée : la plus légère des deux qui
+      préserve le document est retenue ;
     - taille cible fournie et non atteinte → paliers dégradés (120 puis 100 dpi,
       jamais en dessous) : le premier qui tient la cible, signalé ; si aucun ne la
       tient, la version à 150 dpi (inutile de perdre en lisibilité pour rien) ;

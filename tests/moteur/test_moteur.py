@@ -7,12 +7,15 @@ signatures, PDF/A entrant, invariants — sur documents synthétiques.
 from __future__ import annotations
 
 import hashlib
+from dataclasses import dataclass
 
 import pytest
+from hypothesis import assume, given, settings, strategies as st
 
 from app.moteur.compression import (
     GAIN_MINIMAL,
     PLANCHER_LISIBILITE_DPI,
+    classer,
     compresser,
 )
 from app.moteur.analyse import _dpi_image, analyser
@@ -190,3 +193,59 @@ def test_palier_refuse_ne_laisse_pas_de_trace(scan_200dpi, tmp_path, monkeypatch
     assert rapport.dpi_final == rapport.dpi_effectif
     assert not any("qualité réduite" in a for a in rapport.avertissements)
     assert any("vérification d'intégrité échouée" in a for a in rapport.avertissements)
+
+
+# ------------------------------------------- aucune meilleure version écartée
+
+
+@given(st.lists(st.tuples(st.integers(1, 6), st.sampled_from((None, 100, 120, 150)), st.booleans()),
+                max_size=6))
+@settings(max_examples=3000, deadline=None)
+def test_aucune_version_fidele_n_est_meilleure_que_la_retenue(versions):
+    """(taille, résolution après perte ou None si sans perte, fidèle au document)."""
+    @dataclass(frozen=True)
+    class Version:
+        taille: int
+        dpi: int | None
+        fidele: bool
+
+        @property
+        def images(self):
+            return None if self.dpi is None else {}
+
+        @property
+        def qualite(self):
+            return self.dpi or 10_000
+
+    versions = [Version(*v) for v in versions]
+    # Le moteur ne met jamais deux résolutions en concurrence dans un même classement.
+    assume(len({v.dpi for v in versions if v.dpi}) <= 1)
+    retenue = next((v for v in classer(versions) if v.fidele), None)
+    fideles = [v for v in versions if v.fidele]
+    assert (retenue is None) == (not fideles)
+    for v in fideles:
+        assert not (v.taille <= retenue.taille and v.qualite >= retenue.qualite
+                    and (v.taille, v.qualite) != (retenue.taille, retenue.qualite))
+
+
+@pytest.mark.parametrize("images,sans_perte,infidele,attendue", [
+    (7_000, 8_000, None, "DOWNSAMPLED"),
+    (8_000, 7_000, None, "LOSSLESS"),          # la passe images gagnait assez : jamais comparée avant
+    (7_000, 7_000, None, "LOSSLESS"),          # même poids : garder les images d'origine
+    (7_000, 8_000, "DOWNSAMPLED", "LOSSLESS"),
+    (8_000, 7_000, "LOSSLESS", "DOWNSAMPLED"),  # avant : les deux versions étaient perdues
+])
+def test_la_plus_legere_des_versions_fideles(scan_200dpi, tmp_path, monkeypatch, images, sans_perte,
+                                             infidele, attendue):
+    _tailles(monkeypatch, {150: images})
+
+    def controle(_ctx, tentative):
+        if tentative.methode == infidele:
+            raise RuntimeError("infidèle (simulé)")
+
+    monkeypatch.setattr("app.moteur.compression._verifier_candidat", controle)
+    monkeypatch.setattr("app.moteur.compression._optimiser_sans_perte",
+                        lambda e, s: s.write_bytes(b"x" * sans_perte))
+    rapport = compresser(scan_200dpi, tmp_path / "s.pdf")
+    assert rapport.transformations[0]["methode"] == attendue
+    assert rapport.taille_apres == (sans_perte if attendue == "LOSSLESS" else images)
