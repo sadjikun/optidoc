@@ -36,6 +36,7 @@ Schémas : `docs/schemas/parcours.png` et `docs/schemas/architecture.png`.
 | Le contrat exact ? | `integration/openapi.json`, `app/commun/contrat.py` |
 | Que veut dire ce code d'erreur ou ce motif ? | `app/commun/erreurs.py`, expliqué dans `docs/integration.md` |
 | Comment installer et régler le service ? | `docs/deploiement.md`, `docker-compose.yml` |
+| Un rapport décrit-il vraiment ces deux fichiers ? | `app/outils/verifier_rapport.py` |
 | Que protège-t-il, et que laisse-t-il passer ? | `docs/menaces_for_rssi.html` |
 
 ## Commandes

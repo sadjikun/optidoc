@@ -162,3 +162,22 @@ def image_png_alpha(dossier_fixtures) -> Path:
     image = Image.new("RGBA", (400, 300), (200, 30, 30, 128))
     image.save(chemin, format="PNG")
     return chemin
+
+
+def _dans_ce_processus(operation, entree, sortie, pdfa, taille_cible, desarmer):
+    from app.worker import enfant
+
+    rapport = enfant._traiter(operation, entree, sortie, pdfa, taille_cible, desarmer)
+    return {"statut": "ok", "rapport": rapport.resume()}
+
+
+@pytest.fixture
+def sans_fork(monkeypatch):
+    """Le worker n'a qu'un fil d'exécution, pytest plusieurs : macOS y interdit
+    de charger pdfium après un `fork`. Ici, tout se passe dans ce processus."""
+    from app.api import transport
+    from app.moteur import a_part, contenu, rendu
+
+    for module in (a_part, contenu, rendu):
+        monkeypatch.setattr(module, "executer", lambda mesure, arguments, _: mesure(*arguments))
+    monkeypatch.setattr(transport, "executer", _dans_ce_processus)

@@ -198,12 +198,12 @@ def test_compresser_desarmer_rapporte_la_neutralisation(pdf_arme):
 
 def test_verification_finale_independante(pdf_arme):
     from app.moteur.rapport import Rapport
-    from app.worker.enfant import _controler_sortie
+    from app.worker.enfant import controler_sortie
 
     with pytest.raises(ValueError, match="pagination"):
-        _controler_sortie(pdf_arme, Rapport("test", pages=2))
+        controler_sortie(pdf_arme, Rapport("test", pages=2))
     with pytest.raises(ValueError, match="incomplet"):
-        _controler_sortie(pdf_arme, Rapport("test", pages=1, desarmement={"applique": True}))
+        controler_sortie(pdf_arme, Rapport("test", pages=1, desarmement={"applique": True}))
 
 
 def test_compresser_sans_desarmer_ne_desarme_pas(pdf_arme):

@@ -156,5 +156,5 @@ def test_controle_final_independant_bloque_un_oubli(tmp_path):
     rapport = Rapport(fichier="oubli.pdf", taille_avant=1, pages=1)
     rapport.desarmement = {"applique": True, "verdict": "CLEAN", "retire": []}
     with pytest.raises(Refus) as refus:
-        worker._controler_sortie(chemin, rapport)
+        worker.controler_sortie(chemin, rapport)
     assert refus.value.code == "CONTROLE_SORTIE_ECHOUE"

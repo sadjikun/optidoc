@@ -126,7 +126,7 @@ def test_comparaison_incomplete_n_est_pas_reussie(scan_200dpi, tmp_path, monkeyp
         monkeypatch.setattr(rendu, "comparer_livrable", lambda *_: {
             "pages_verifiees": 5, "ecart_tuile": 0, "page": None})
         rapport = Rapport(fichier="a.pdf", pages=pages)
-        enfant._controler_rendu(scan_200dpi, autre, rapport)
+        enfant.controler_rendu(scan_200dpi, autre, rapport)
         assert rapport.controles["rendu"] == attendu
 
 
@@ -557,24 +557,6 @@ def test_annotation_retiree_avec_son_texte_part_en_revue(type_, texte, codes):
     rapport = _rapport(_envoyer(tampon.getvalue()))
     assert rapport["desarmement"]["verdict"] == "SANITIZED"
     assert [m["code"] for m in rapport["motifs"]] == codes
-
-
-@pytest.fixture
-def sans_fork(monkeypatch):
-    """Le worker n'a qu'un fil d'exécution, pytest plusieurs : macOS y interdit
-    de charger pdfium après un `fork`. Ici, tout se passe dans ce processus."""
-    from app.moteur import contenu, rendu
-
-    for module in (contenu, rendu):
-        monkeypatch.setattr(module, "executer", lambda mesure, arguments, _: mesure(*arguments))
-    monkeypatch.setattr(transport, "executer", _dans_ce_processus)
-
-
-def _dans_ce_processus(operation, entree, sortie, pdfa, taille_cible, desarmer):
-    from app.worker import enfant
-
-    rapport = enfant._traiter(operation, entree, sortie, pdfa, taille_cible, desarmer)
-    return {"statut": "ok", "rapport": rapport.resume()}
 
 
 def test_comparaison_impossible_part_en_revue(monkeypatch, sans_fork):

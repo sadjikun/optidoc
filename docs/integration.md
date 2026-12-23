@@ -112,6 +112,22 @@ En pratique, **un flux `archivage` part donc toujours en revue** dans cette vers
 `PDFA_NON_CERTIFIE`, soit `PDFA_NON_APPLIQUE`. Si votre politique accepte un PDF/A déclaré,
 traitez `PDFA_NON_CERTIFIE` seul comme intégrable.
 
+## Vérifier un rapport après coup
+
+Avec le fichier envoyé, le PDF reçu et le rapport (la valeur de l'en-tête, dans un fichier), un
+outil refait les constats et dit s'ils correspondent :
+
+```bash
+docker run --rm --network none -v "$PWD:/pieces:ro" optidoc:0.8.0 \
+  python -m app.outils.verifier_rapport /pieces/original.jpg /pieces/recu.pdf /pieces/rapport.json
+```
+
+Code de sortie : `0` tout correspond, `1` au moins un écart, `2` vérification impossible.
+Il refait les empreintes, les tailles, les pages, la signature, le contenu actif, la comparaison
+avec l'original et la décision. Il affiche ce qu'il ne peut pas refaire (durées, étapes suivies).
+Utilisez la même version d'OptiDoc que celle du traitement. Le rapport n'est pas signé : l'outil
+prouve qu'il décrit bien ces deux fichiers, pas qui l'a produit.
+
 ## Autres champs du rapport
 
 Le rapport porte aussi :

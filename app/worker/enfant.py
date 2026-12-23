@@ -166,7 +166,7 @@ def _controler_contenu(reference: Path, sortie: Path, rapport) -> None:
             "contenu différent de l'original : " + ", ".join(mesure["ecarts"]))
 
 
-def _controler_rendu(reference: Path, sortie: Path, rapport) -> None:
+def controler_rendu(reference: Path, sortie: Path, rapport) -> None:
     """Le fichier LIVRÉ ressemble-t-il au fichier reçu ?
 
     Le moteur compare déjà ses candidats, mais la réparation, le PDF/A et le
@@ -196,7 +196,7 @@ def _controler_rendu(reference: Path, sortie: Path, rapport) -> None:
         rapport.controles["rendu"] = "PASSED"
 
 
-def _controler_sortie(sortie, rapport, *, pdfa: bool = False, recuperation: bool = False):
+def controler_sortie(sortie, rapport, *, pdfa: bool = False, recuperation: bool = False):
     """Contrôle le livrable après la dernière écriture, dans le processus isolé."""
     import pikepdf
 
@@ -284,10 +284,10 @@ def _traiter(operation: str, entree: Path, sortie: Path, pdfa: bool, taille_cibl
             rapport.document_signe = True
             rapport.noter("DESARMEMENT", "NOT_APPLIED", raison="SIGNED_DOCUMENT")
     inspecte = time.monotonic()
-    _controler_sortie(sortie, rapport, pdfa=pdfa, recuperation=recuperation)
+    controler_sortie(sortie, rapport, pdfa=pdfa, recuperation=recuperation)
     controle = time.monotonic()
     if operation != "convertir":
-        _controler_rendu(reference, sortie, rapport)
+        controler_rendu(reference, sortie, rapport)
     if reference != entree:
         reference.unlink(missing_ok=True)
     rapport.taille_apres = sortie.stat().st_size
