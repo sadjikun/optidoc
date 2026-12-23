@@ -3,7 +3,20 @@ name: tests
 on:
   push:
     branches: [main]
+    paths:
+      - "**"
+      # Texte et images seuls : rien à tester. `docs/integration.md` reste : des tests le lisent.
+      - "!LICENSE"
+      - "!*.md"
+      - "!docs/**"
+      - "docs/integration.md"
   pull_request:
+    paths:
+      - "**"
+      - "!LICENSE"
+      - "!*.md"
+      - "!docs/**"
+      - "docs/integration.md"
 
 jobs:
   pytest:
