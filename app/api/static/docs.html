@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OptiDoc : documentation de l'API</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/docs/swagger-ui.css">
+<style>
+  body { margin: 0; }
+  #acces { max-width: 420px; margin: 15vh auto; padding: 0 20px; font: 16px/1.5 system-ui, sans-serif; }
+  #acces input, #acces button { font: inherit; padding: 8px 12px; }
+  #acces input { width: 100%; box-sizing: border-box; margin: 6px 0 12px; }
+</style>
+</head>
+<body>
+<form id="acces" hidden>
+  <p id="message" role="status"></p>
+  <div id="saisie">
+    <label for="cle">Clé d'accès (X-API-Key)</label>
+    <input id="cle" type="password" autocomplete="off" required>
+    <button>Ouvrir la documentation</button>
+  </div>
+</form>
+<div id="swagger-ui"></div>
+<script src="/docs/swagger-ui-bundle.js"></script>
+<script>
+  // La page ne contient aucune donnée : elle est servie sans clé. Le contrat,
+  // lui, reste protégé. Même clé de session que la page de dépôt.
+  const acces = document.getElementById("acces");
+  const message = document.getElementById("message");
+
+  function bloquer(texte, demanderCle) {
+    message.textContent = texte;
+    document.getElementById("saisie").hidden = !demanderCle;
+    acces.hidden = false;
+  }
+
+  async function ouvrir() {
+    const cle = sessionStorage.getItem("optidoc_cle");
+    let reponse;
+    try {
+      reponse = await fetch("/openapi.json", { headers: cle ? { "X-API-Key": cle } : {} });
+    } catch {
+      return bloquer("Le service ne répond pas. Rechargez la page dans un instant.", false);
+    }
+    if (reponse.status === 401) {
+      sessionStorage.removeItem("optidoc_cle");
+      return bloquer(cle ? "Clé refusée." : "Ce serveur demande une clé d'accès.", true);
+    }
+    if (!reponse.ok) return bloquer(`Le contrat n'a pas pu être lu (erreur ${reponse.status}).`, false);
+    acces.hidden = true;
+    const ui = SwaggerUIBundle({
+      spec: await reponse.json(),
+      dom_id: "#swagger-ui",
+      deepLinking: true,
+      onComplete: () => { if (cle) ui.preauthorizeApiKey("ApiKey", cle); },
+    });
+  }
+
+  acces.addEventListener("submit", (evenement) => {
+    evenement.preventDefault();
+    sessionStorage.setItem("optidoc_cle", document.getElementById("cle").value.trim());
+    ouvrir();
+  });
+  ouvrir();
+</script>
+</body>
+</html>

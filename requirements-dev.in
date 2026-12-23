@@ -1,0 +1,10 @@
+# Outillage de dev/CI — jamais dans l'image livrée.
+# Contraint par le lock produit : le dev teste EXACTEMENT les versions livrées.
+-c requirements.txt
+pytest>=8
+httpx>=0.27          # requis par fastapi.testclient
+# veraPDF (validation PDF/A) s'installe à part : brew install verapdf —
+# les tests qui en dépendent se skippent sans le binaire
+# pyhanko (génération de spécimens signés) : outil ponctuel, non listé
+schemathesis>=4.36  # fuzzing du contrat OpenAPI (tests/test_fuzz_contrat.py)
+pip-tools>=7.4     # régénère les locks (pip-compile)

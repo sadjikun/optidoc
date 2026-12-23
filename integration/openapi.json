@@ -1,0 +1,1485 @@
+{
+  "components": {
+    "schemas": {
+      "Body_compresser_pdf_compresser_post": {
+        "properties": {
+          "fichier": {
+            "contentMediaType": "application/octet-stream",
+            "description": "PDF à optimiser",
+            "format": "binary",
+            "title": "Fichier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fichier"
+        ],
+        "title": "Body_compresser_pdf_compresser_post",
+        "type": "object"
+      },
+      "Body_convertir_image_convertir_post": {
+        "properties": {
+          "fichier": {
+            "contentMediaType": "application/octet-stream",
+            "description": "Image (JPG, PNG, HEIC) à convertir en PDF",
+            "format": "binary",
+            "title": "Fichier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fichier"
+        ],
+        "title": "Body_convertir_image_convertir_post",
+        "type": "object"
+      },
+      "Body_normaliser_v1_normaliser_post": {
+        "properties": {
+          "fichier": {
+            "contentMediaType": "application/octet-stream",
+            "description": "PDF ou image (JPG, PNG, HEIC/HEIF).",
+            "format": "binary",
+            "title": "Fichier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fichier"
+        ],
+        "title": "Body_normaliser_v1_normaliser_post",
+        "type": "object"
+      },
+      "Controles": {
+        "description": "Constats faits sur le document LIVRÉ, après sa dernière écriture.",
+        "properties": {
+          "contenu": {
+            "anyOf": [
+              {
+                "enum": [
+                  "IDENTICAL",
+                  "PASSED",
+                  "DIFFERENT",
+                  "UNAVAILABLE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Texte de toutes les pages, valeurs du formulaire et signets, comparés à ceux du PDF reçu. Ne voit pas le texte d'un scan ou d'une photo. Depuis 1.1.",
+            "title": "Contenu"
+          },
+          "contenu_caracteres_compares": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "0 : aucun texte à comparer (scan, photo). Depuis 1.1.",
+            "title": "Contenu Caracteres Compares"
+          },
+          "contenu_cible": {
+            "anyOf": [
+              {
+                "const": "PASSED",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Désarmement re-vérifié sur le livrable.",
+            "title": "Contenu Cible"
+          },
+          "pagination": {
+            "anyOf": [
+              {
+                "const": "PASSED",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Pagination"
+          },
+          "pdfa": {
+            "anyOf": [
+              {
+                "enum": [
+                  "DECLARED",
+                  "NOT_APPLIED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "DECLARED : marqueur PDF/A posé (conformité non certifiée fichier par fichier) ; NOT_APPLIED : document hors périmètre PDF/A.",
+            "title": "Pdfa"
+          },
+          "rendu": {
+            "anyOf": [
+              {
+                "enum": [
+                  "IDENTICAL",
+                  "PASSED",
+                  "PARTIAL",
+                  "DIFFERENT",
+                  "UNAVAILABLE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Aspect du PDF livré comparé au PDF reçu (pour une image : à sa conversion en PDF). IDENTICAL : mêmes octets ; PASSED : toutes les pages comparées ; PARTIAL : aucun écart vu, mais une partie des pages seulement ; UNAVAILABLE : comparaison impossible. Depuis 1.1.",
+            "title": "Rendu"
+          },
+          "rendu_pages_comparees": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Pages comparées, sur `pages`. Depuis 1.1.",
+            "title": "Rendu Pages Comparees"
+          },
+          "structure": {
+            "anyOf": [
+              {
+                "enum": [
+                  "REPAIRED",
+                  "RECOVERABLE_SIGNED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "REPAIRED : table des références reconstruite ; RECOVERABLE_SIGNED : structure abîmée mais document signé livré intact.",
+            "title": "Structure"
+          }
+        },
+        "title": "Controles",
+        "type": "object"
+      },
+      "Desarmement": {
+        "properties": {
+          "applique": {
+            "title": "Applique",
+            "type": "boolean"
+          },
+          "motif": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Pourquoi le désarmement n'a pas été appliqué.",
+            "title": "Motif"
+          },
+          "restant": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Document signé seulement : contenu actif constaté et laissé en place. Vide : rien trouvé. Depuis 1.1.",
+            "title": "Restant"
+          },
+          "retire": {
+            "description": "Éléments neutralisés (libellés).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Retire",
+            "type": "array"
+          },
+          "verdict": {
+            "description": "CLEAN : rien de ciblé ; SANITIZED : contenu actif retiré (voir `retire`) ; SKIPPED_SIGNED : document signé rendu intact.",
+            "enum": [
+              "CLEAN",
+              "SANITIZED",
+              "SKIPPED_SIGNED"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "applique",
+          "verdict"
+        ],
+        "title": "Desarmement",
+        "type": "object"
+      },
+      "Disponibilite": {
+        "additionalProperties": false,
+        "properties": {
+          "isolation": {
+            "enum": [
+              "landlock",
+              "aucune"
+            ],
+            "title": "Isolation",
+            "type": "string"
+          },
+          "statut": {
+            "const": "ok",
+            "title": "Statut",
+            "type": "string"
+          },
+          "transport": {
+            "enum": [
+              "uds",
+              "local"
+            ],
+            "title": "Transport",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statut",
+          "transport",
+          "isolation"
+        ],
+        "title": "Disponibilite",
+        "type": "object"
+      },
+      "Empreintes": {
+        "properties": {
+          "entree_sha256": {
+            "description": "Fichier reçu, tel quel.",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Entree Sha256",
+            "type": "string"
+          },
+          "sortie_sha256": {
+            "description": "PDF livré dans la réponse.",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sortie Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entree_sha256",
+          "sortie_sha256"
+        ],
+        "title": "Empreintes",
+        "type": "object"
+      },
+      "Info": {
+        "additionalProperties": false,
+        "properties": {
+          "authentification": {
+            "description": "True si l'en-tête X-API-Key est exigé.",
+            "title": "Authentification",
+            "type": "boolean"
+          },
+          "formats": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Formats",
+            "type": "array"
+          },
+          "limites": {
+            "$ref": "#/components/schemas/Limites"
+          },
+          "profils": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Profils",
+            "type": "object"
+          },
+          "schema_rapport": {
+            "title": "Schema Rapport",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "schema_rapport",
+          "profils",
+          "formats",
+          "limites",
+          "authentification"
+        ],
+        "title": "Info",
+        "type": "object"
+      },
+      "Limites": {
+        "additionalProperties": false,
+        "properties": {
+          "delai_max_s": {
+            "title": "Delai Max S",
+            "type": "integer"
+          },
+          "pages_max": {
+            "title": "Pages Max",
+            "type": "integer"
+          },
+          "pixels_max": {
+            "title": "Pixels Max",
+            "type": "integer"
+          },
+          "taille_max_octets": {
+            "title": "Taille Max Octets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "taille_max_octets",
+          "pages_max",
+          "pixels_max",
+          "delai_max_s"
+        ],
+        "title": "Limites",
+        "type": "object"
+      },
+      "Motif": {
+        "properties": {
+          "code": {
+            "description": "Code stable : brancher le code dessus.",
+            "enum": [
+              "PDFA_NON_CERTIFIE",
+              "PDFA_NON_APPLIQUE",
+              "DOCUMENT_SIGNE_NON_DESARME",
+              "CONTENU_ACTIF_CONSERVE",
+              "DESARMEMENT_NON_VERIFIE",
+              "RENDU_DIFFERENT",
+              "RENDU_NON_VERIFIE",
+              "RENDU_PARTIEL",
+              "CONTENU_DIFFERENT",
+              "CONTENU_NON_VERIFIE",
+              "RAPPORT_INCOHERENT",
+              "CONTROLE_NON_EFFECTUE",
+              "TAILLE_AU_DELA_CIBLE",
+              "STRUCTURE_ABIMEE_SIGNE"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "libelle": {
+            "description": "Explication lisible (peut évoluer).",
+            "title": "Libelle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "libelle"
+        ],
+        "title": "Motif",
+        "type": "object"
+      },
+      "Probleme": {
+        "description": "Erreur au format RFC 9457 (`application/problem+json`).",
+        "properties": {
+          "code": {
+            "description": "Code stable.",
+            "enum": [
+              "FORMAT_NON_PRIS_EN_CHARGE",
+              "AUTHENTIFICATION_REQUISE",
+              "ORIGINE_REFUSEE",
+              "RESSOURCE_INTROUVABLE",
+              "METHODE_NON_AUTORISEE",
+              "ENVOI_INTERROMPU",
+              "LIMITE_DEPASSEE",
+              "PARAMETRE_INVALIDE",
+              "DOCUMENT_ILLISIBLE",
+              "PDF_CHIFFRE",
+              "PLAFOND_PAGES",
+              "DESARMEMENT_IMPOSSIBLE",
+              "CONTROLE_SORTIE_ECHOUE",
+              "DELAI_DEPASSE",
+              "ANTIVIRUS_REFUS",
+              "DOCUMENT_REFUSE",
+              "ERREUR_INTERNE",
+              "CAPACITE_ATTEINTE",
+              "ANTIVIRUS_INDISPONIBLE",
+              "SERVICE_INDISPONIBLE"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "description": "Explication lisible (peut évoluer).",
+            "title": "Detail",
+            "type": "string"
+          },
+          "erreurs": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Détail des paramètres invalides.",
+            "title": "Erreurs"
+          },
+          "requete_id": {
+            "title": "Requete Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "description": "URI du type d'erreur : urn:optidoc:erreur:<code>.",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "code",
+          "requete_id"
+        ],
+        "title": "Probleme",
+        "type": "object"
+      },
+      "RapportV1": {
+        "description": "Rapport de traitement, livré dans l'en-tête `X-OptiDoc-Rapport` (JSON,\ncaractères non ASCII échappés). Métadonnées uniquement, jamais le contenu.",
+        "properties": {
+          "action": {
+            "description": "Ce qui a été fait, en clair (peut évoluer).",
+            "title": "Action",
+            "type": "string"
+          },
+          "avertissements": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Avertissements",
+            "type": "array"
+          },
+          "controles": {
+            "$ref": "#/components/schemas/Controles"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PROCESSED",
+                  "REVIEW_REQUIRED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "PROCESSED : intégrable sans revue ; REVIEW_REQUIRED : un humain doit regarder la pièce (voir `motifs`). Présent sur /v1/normaliser.",
+            "title": "Decision"
+          },
+          "desarmement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Desarmement"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null si non demandé par le profil."
+          },
+          "document_signe": {
+            "description": "true : PDF signé, livré tel quel. C'est ce champ qui le dit : `signatures` peut être vide si leur contenu est illisible. Depuis 1.1.",
+            "title": "Document Signe",
+            "type": "boolean"
+          },
+          "dpi_effectif": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Résolution médiane des images au placement réel.",
+            "title": "Dpi Effectif"
+          },
+          "dpi_final": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dpi Final"
+          },
+          "duree_s": {
+            "title": "Duree S",
+            "type": "number"
+          },
+          "empreintes": {
+            "$ref": "#/components/schemas/Empreintes"
+          },
+          "fichier": {
+            "description": "Nom du fichier reçu (sans chemin).",
+            "title": "Fichier",
+            "type": "string"
+          },
+          "gain_pct": {
+            "title": "Gain Pct",
+            "type": "number"
+          },
+          "identique_original": {
+            "description": "true : le PDF livré est le fichier reçu, octet pour octet. Depuis 1.1.",
+            "title": "Identique Original",
+            "type": "boolean"
+          },
+          "motifs": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Motif"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Vide si PROCESSED.",
+            "title": "Motifs"
+          },
+          "pages": {
+            "title": "Pages",
+            "type": "integer"
+          },
+          "profil": {
+            "anyOf": [
+              {
+                "enum": [
+                  "kyc",
+                  "archivage",
+                  "optimisation",
+                  "messagerie"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Présent sur /v1/normaliser.",
+            "title": "Profil"
+          },
+          "requete_id": {
+            "description": "Identifiant de corrélation (= en-tête X-Request-ID).",
+            "title": "Requete Id",
+            "type": "string"
+          },
+          "schema_version": {
+            "description": "Version du rapport. En 1.x, des champs et des codes peuvent s'ajouter : ignorer ceux que vous ne connaissez pas.",
+            "pattern": "^1\\.\\d+$",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "signatures": {
+            "description": "Document signé, livré tel quel : ce qu'annoncent ses signatures (5 au plus), sans vérification. Depuis 1.1.",
+            "items": {
+              "$ref": "#/components/schemas/Signature"
+            },
+            "title": "Signatures",
+            "type": "array"
+          },
+          "taille_apres": {
+            "description": "Octets livrés.",
+            "title": "Taille Apres",
+            "type": "integer"
+          },
+          "taille_avant": {
+            "description": "Octets reçus.",
+            "title": "Taille Avant",
+            "type": "integer"
+          },
+          "timings_ms": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Timings Ms",
+            "type": "object"
+          },
+          "transformations": {
+            "description": "Ce qui a été fait, en codes stables, dans l'ordre. Depuis 1.1.",
+            "items": {
+              "$ref": "#/components/schemas/Transformation"
+            },
+            "title": "Transformations",
+            "type": "array"
+          },
+          "tronque": {
+            "description": "true : des libellés ou des listes ont été raccourcis pour tenir dans l'en-tête. Les codes, contrôles et empreintes sont toujours complets. Depuis 1.1.",
+            "title": "Tronque",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "schema_version",
+          "requete_id",
+          "fichier",
+          "pages",
+          "dpi_effectif",
+          "dpi_final",
+          "action",
+          "transformations",
+          "identique_original",
+          "taille_avant",
+          "taille_apres",
+          "gain_pct",
+          "duree_s",
+          "avertissements",
+          "desarmement",
+          "document_signe",
+          "controles",
+          "timings_ms",
+          "empreintes",
+          "tronque"
+        ],
+        "title": "RapportV1",
+        "type": "object"
+      },
+      "Signature": {
+        "description": "Ce que la signature ANNONCE. OptiDoc ne vérifie ni la signature, ni le\ncertificat : ces informations peuvent être fausses.",
+        "properties": {
+          "couvre_tout_le_fichier": {
+            "description": "false : le fichier contient des ajouts postérieurs à cette signature (une autre signature, ou une modification).",
+            "title": "Couvre Tout Le Fichier",
+            "type": "boolean"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date déclarée par le signataire (ISO 8601).",
+            "title": "Date"
+          },
+          "emetteur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Autorité qui a émis le certificat.",
+            "title": "Emetteur"
+          },
+          "raison": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raison"
+          },
+          "signataire": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Titulaire du certificat, ou nom déclaré.",
+            "title": "Signataire"
+          }
+        },
+        "required": [
+          "signataire",
+          "emetteur",
+          "date",
+          "raison",
+          "couvre_tout_le_fichier"
+        ],
+        "title": "Signature",
+        "type": "object"
+      },
+      "Transformation": {
+        "description": "Une étape demandée ou réalisée. `action` en est la phrase.",
+        "properties": {
+          "methode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PDF",
+                  "PDFA_1B",
+                  "PDFA_2B",
+                  "DOWNSAMPLED",
+                  "DOWNSAMPLED_DEGRADED",
+                  "RECOMPRESSED",
+                  "LOSSLESS"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "DOWNSAMPLED_DEGRADED : résolution sous 150 dpi pour tenir la taille cible.",
+            "title": "Methode"
+          },
+          "nom": {
+            "enum": [
+              "CONVERSION",
+              "COMPRESSION",
+              "PDFA",
+              "REPARATION",
+              "DESARMEMENT"
+            ],
+            "title": "Nom",
+            "type": "string"
+          },
+          "raison": {
+            "anyOf": [
+              {
+                "enum": [
+                  "INSUFFICIENT_GAIN",
+                  "NO_RELIABLE_RESULT",
+                  "SIGNED_DOCUMENT",
+                  "OUT_OF_SCOPE",
+                  "FAILED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raison"
+          },
+          "statut": {
+            "description": "APPLIED : a réécrit le fichier ; NOT_RETAINED : essayée, résultat écarté ; NOT_APPLIED : demandée, mais pas possible (voir `raison`).",
+            "enum": [
+              "APPLIED",
+              "NOT_RETAINED",
+              "NOT_APPLIED"
+            ],
+            "title": "Statut",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nom",
+          "statut",
+          "methode",
+          "raison"
+        ],
+        "title": "Transformation",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "ApiKey": {
+        "description": "Exigée seulement si le serveur définit OPTIDOC_API_KEY.",
+        "in": "header",
+        "name": "X-API-Key",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "description": "Pour une pièce externe, choisissez **kyc**. Lisez **decision** avant de classer le PDF : **REVIEW_REQUIRED** demande un examen humain, même après un succès HTTP. Le service supprime les fichiers temporaires et journalise des informations techniques.\n\n**Intégration** : `POST /v1/normaliser` (multipart, champ `fichier`, paramètre `profil`). La réponse est le PDF ; le rapport JSON est dans l'en-tête `X-OptiDoc-Rapport` (schéma `RapportV1`). Les erreurs sont au format RFC 9457 (`application/problem+json`) avec un `code` stable.\n\n**Corrélation** : envoyez `X-Request-ID` (1-128 caractères `A-Za-z0-9._:-`) ; il est renvoyé dans la réponse, le rapport et le journal d'audit. Sinon OptiDoc en génère un.\n\n**Authentification** : si le serveur définit `OPTIDOC_API_KEY`, chaque appel doit porter l'en-tête `X-API-Key`, sauf les sondes `/health/*` et les pages web.",
+    "summary": "Préparer un justificatif et savoir s’il peut être classé ou doit être examiné.",
+    "title": "OptiDoc",
+    "version": "0.8.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/compresser": {
+      "post": {
+        "deprecated": true,
+        "operationId": "compresser_pdf_compresser_post",
+        "parameters": [
+          {
+            "description": "Garde-fou optionnel (ex. 10 pour un mail) : n'autorise à réduire la qualité sous le plancher que si nécessaire pour passer sous cette taille. La compression maximale à qualité lisible est appliquée dans tous les cas.",
+            "in": "query",
+            "name": "taille_cible_mo",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Garde-fou optionnel (ex. 10 pour un mail) : n'autorise à réduire la qualité sous le plancher que si nécessaire pour passer sous cette taille. La compression maximale à qualité lisible est appliquée dans tous les cas.",
+              "title": "Taille Cible Mo"
+            }
+          },
+          {
+            "description": "Sortie destinée à l'archivage SAE/GED : conformisation PDF/A-2b (ISO 19005-2) quand le document le permet — scans et images, sans police. Hors périmètre (polices, document signé), la sortie normale est livrée avec un avertissement motivé dans le rapport.",
+            "in": "query",
+            "name": "pdfa",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Sortie destinée à l'archivage SAE/GED : conformisation PDF/A-2b (ISO 19005-2) quand le document le permet — scans et images, sans police. Hors périmètre (polices, document signé), la sortie normale est livrée avec un avertissement motivé dans le rapport.",
+              "title": "Pdfa",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Désarmement en sortie : retire le contenu actif du PDF (JavaScript, actions à l'ouverture, fichiers embarqués, annotations média, formulaire XFA). Le rapport (X-OptiDoc-Rapport) détaille ce qui a été neutralisé. Un document signé est rendu intact (le retrait invaliderait la signature), signalé dans le rapport.",
+            "in": "query",
+            "name": "desarmer",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Désarmement en sortie : retire le contenu actif du PDF (JavaScript, actions à l'ouverture, fichiers embarqués, annotations média, formulaire XFA). Le rapport (X-OptiDoc-Rapport) détaille ce qui a été neutralisé. Un document signé est rendu intact (le retrait invaliderait la signature), signalé dans le rapport.",
+              "title": "Desarmer",
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_compresser_pdf_compresser_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "PDF livré. Le rapport est dans l'en-tête X-OptiDoc-Rapport.",
+            "headers": {
+              "X-OptiDoc-Rapport": {
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/RapportV1"
+                    }
+                  }
+                },
+                "description": "Rapport JSON (schéma RapportV1)."
+              },
+              "X-Request-ID": {
+                "description": "Identifiant de corrélation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Format non pris en charge (FORMAT_NON_PRIS_EN_CHARGE)."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Clé d'API absente ou invalide (AUTHENTIFICATION_REQUISE)."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Envoi depuis un autre site web, sur un serveur sans clé (ORIGINE_REFUSEE)."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Limite d'ingestion dépassée (LIMITE_DEPASSEE)."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Requête invalide ou document refusé : voir `code`."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Erreur interne (ERREUR_INTERNE) — citer `requete_id`."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Capacité atteinte (en-tête Retry-After) ou dépendance indisponible.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "summary": "Déprécié : utiliser /v1/normaliser",
+        "tags": [
+          "historique"
+        ]
+      }
+    },
+    "/convertir": {
+      "post": {
+        "deprecated": true,
+        "description": "Image → PDF une page A4. Conversion FIDÈLE : JPEG/PNG enveloppés sans\nré-encodage ; HEIC transcodé en JPEG q85 (le PDF ne connaît pas HEVC).\nOption pdfa=true pour une sortie d'archivage PDF/A-1b.\nLa compression reste un geste séparé (/compresser).",
+        "operationId": "convertir_image_convertir_post",
+        "parameters": [
+          {
+            "description": "Produire un PDF/A-1b (ISO 19005-1) pour l'archivage SAE/GED : OutputIntent sRGB + marqueur XMP, conformité validée veraPDF. Une image portant un profil ICC est normalisée sRGB (signalé dans le rapport).",
+            "in": "query",
+            "name": "pdfa",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Produire un PDF/A-1b (ISO 19005-1) pour l'archivage SAE/GED : OutputIntent sRGB + marqueur XMP, conformité validée veraPDF. Une image portant un profil ICC est normalisée sRGB (signalé dans le rapport).",
+              "title": "Pdfa",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Cohérence avec /compresser : le PDF est reconstruit depuis l'image (aucun contenu actif possible par construction). Le drapeau confirme la vérification dans le rapport ; il n'y a normalement rien à retirer.",
+            "in": "query",
+            "name": "desarmer",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Cohérence avec /compresser : le PDF est reconstruit depuis l'image (aucun contenu actif possible par construction). Le drapeau confirme la vérification dans le rapport ; il n'y a normalement rien à retirer.",
+              "title": "Desarmer",
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_convertir_image_convertir_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "PDF livré. Le rapport est dans l'en-tête X-OptiDoc-Rapport.",
+            "headers": {
+              "X-OptiDoc-Rapport": {
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/RapportV1"
+                    }
+                  }
+                },
+                "description": "Rapport JSON (schéma RapportV1)."
+              },
+              "X-Request-ID": {
+                "description": "Identifiant de corrélation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Format non pris en charge (FORMAT_NON_PRIS_EN_CHARGE)."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Clé d'API absente ou invalide (AUTHENTIFICATION_REQUISE)."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Envoi depuis un autre site web, sur un serveur sans clé (ORIGINE_REFUSEE)."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Limite d'ingestion dépassée (LIMITE_DEPASSEE)."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Requête invalide ou document refusé : voir `code`."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Erreur interne (ERREUR_INTERNE) — citer `requete_id`."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Capacité atteinte (en-tête Retry-After) ou dépendance indisponible.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "summary": "Déprécié : utiliser /v1/normaliser (conversion fidèle sans compression)",
+        "tags": [
+          "historique"
+        ]
+      }
+    },
+    "/health/live": {
+      "get": {
+        "operationId": "vivant_health_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "const": "ok",
+                    "type": "string"
+                  },
+                  "title": "Response Vivant Health Live Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [],
+        "summary": "Vivacité (le processus répond)",
+        "tags": [
+          "exploitation"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "description": "Prêt = capable de TRAITER, pas seulement de répondre. Si l'isolation\nLandlock est exigée, elle doit avoir passé son autotest réel : sinon chaque\nrequête échouerait en 500 pendant que la sonde dirait « ok ».",
+        "operationId": "disponible_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Disponibilite"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Non prêt (SERVICE_INDISPONIBLE)."
+          }
+        },
+        "security": [],
+        "summary": "Disponibilité (capable de traiter)",
+        "tags": [
+          "exploitation"
+        ]
+      }
+    },
+    "/sante": {
+      "get": {
+        "deprecated": true,
+        "operationId": "sante_sante_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Sante Sante Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "summary": "Déprécié : utiliser /health/ready et /v1/info",
+        "tags": [
+          "historique"
+        ]
+      }
+    },
+    "/v1/info": {
+      "get": {
+        "description": "Ce qu'un client doit savoir avant d'envoyer : profils, formats, plafonds.",
+        "operationId": "info_v1_info_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Info"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "summary": "Capacités et limites du service",
+        "tags": [
+          "intégration"
+        ]
+      }
+    },
+    "/v1/normaliser": {
+      "post": {
+        "description": "Une pièce (PDF ou image) → un PDF optimisé, désarmé et/ou PDF/A selon le\nprofil. La réponse est le PDF ; le rapport (`RapportV1`) est dans l'en-tête\n`X-OptiDoc-Rapport`. Brancher l'intégration sur `decision` :\n`PROCESSED` = intégrable tel quel, `REVIEW_REQUIRED` = à faire revoir\npar un humain (raisons dans `motifs`, codes stables).",
+        "operationId": "normaliser_v1_normaliser_post",
+        "parameters": [
+          {
+            "description": "`kyc` : Pièce justificative : PDF optimisé et désarmé (contenu actif retiré).; `archivage` : Versement GED/SAE : comme kyc, plus sortie PDF/A (PDF/A-2b, pour un PDF comme pour une image) quand le document le permet.; `optimisation` : Compression seule, sans désarmement ni PDF/A.; `messagerie` : Compression avec un garde-fou à 10 Mo (plafond mail courant) ; sans désarmement.",
+            "in": "query",
+            "name": "profil",
+            "required": false,
+            "schema": {
+              "default": "kyc",
+              "description": "`kyc` : Pièce justificative : PDF optimisé et désarmé (contenu actif retiré).; `archivage` : Versement GED/SAE : comme kyc, plus sortie PDF/A (PDF/A-2b, pour un PDF comme pour une image) quand le document le permet.; `optimisation` : Compression seule, sans désarmement ni PDF/A.; `messagerie` : Compression avec un garde-fou à 10 Mo (plafond mail courant) ; sans désarmement.",
+              "enum": [
+                "kyc",
+                "archivage",
+                "optimisation",
+                "messagerie"
+              ],
+              "title": "Profil",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_normaliser_v1_normaliser_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "PDF livré. Le rapport est dans l'en-tête X-OptiDoc-Rapport.",
+            "headers": {
+              "X-OptiDoc-Rapport": {
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/RapportV1"
+                    }
+                  }
+                },
+                "description": "Rapport JSON (schéma RapportV1)."
+              },
+              "X-Request-ID": {
+                "description": "Identifiant de corrélation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Format non pris en charge (FORMAT_NON_PRIS_EN_CHARGE)."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Clé d'API absente ou invalide (AUTHENTIFICATION_REQUISE)."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Envoi depuis un autre site web, sur un serveur sans clé (ORIGINE_REFUSEE)."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Limite d'ingestion dépassée (LIMITE_DEPASSEE)."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Requête invalide ou document refusé : voir `code`."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Erreur interne (ERREUR_INTERNE) — citer `requete_id`."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                }
+              }
+            },
+            "description": "Capacité atteinte (en-tête Retry-After) ou dépendance indisponible.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "summary": "Normaliser une pièce en PDF",
+        "tags": [
+          "intégration"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Contrat v1, stable.",
+      "name": "intégration"
+    },
+    {
+      "description": "Sondes pour l'orchestrateur.",
+      "name": "exploitation"
+    },
+    {
+      "description": "Routes antérieures à v1, dépréciées.",
+      "name": "historique"
+    }
+  ]
+}

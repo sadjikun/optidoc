@@ -1,0 +1,115 @@
+# OptiDoc : façade réseau + worker de parsing confiné.
+#
+# Même image pour les deux services (elle contient tout le code) ; ils ne
+# diffèrent que par la commande et les flags de sûreté. Le canal API<->worker est
+# un socket Unix posé sur le volume partagé `spool` : AF_UNIX vit dans le
+# namespace filesystem, pas réseau, donc il coexiste avec `network_mode: none`.
+#
+#   optidoc-api    : sert le HTTP, ne parse RIEN.
+#   optidoc-worker : parse les fichiers hostiles, SANS AUCUN RÉSEAU.
+#     -> une exécution de code dans un décodeur natif ne peut ni exfiltrer ni
+#        pivoter. Les crashs et le DoS local sont bornés
+#        par le groupe de processus.
+
+# Limites réglables depuis l'environnement ou un fichier `.env`. Posées sur les
+# deux services : l'API les annonce dans /v1/info, le worker les applique. Les
+# défauts répètent ceux de app/commun/limites.py (un test vérifie l'égalité).
+x-limites: &limites
+  OPTIDOC_TAILLE_MAX_MO: ${OPTIDOC_TAILLE_MAX_MO:-100}
+  OPTIDOC_MAX_PAGES: ${OPTIDOC_MAX_PAGES:-3000}
+  OPTIDOC_MAX_PIXELS: ${OPTIDOC_MAX_PIXELS:-150000000}
+  OPTIDOC_DELAI_WORKER_S: ${OPTIDOC_DELAI_WORKER_S:-300}
+  OPTIDOC_CONCURRENCE_MAX: ${OPTIDOC_CONCURRENCE_MAX:-4}
+
+services:
+  worker:
+    image: ${OPTIDOC_IMAGE:-optidoc:0.8.0}
+    build: .
+    command: ["python", "-m", "app.worker.superviseur"]
+    environment:
+      <<: *limites
+      OPTIDOC_WORKER_SOCKET: /spool/worker.sock
+      OPTIDOC_LANDLOCK: "1"            # volontairement non réglable par .env
+      OPTIDOC_CPU_MAX_S: ${OPTIDOC_CPU_MAX_S:-300}
+      OPTIDOC_SORTIE_MAX_MO: ${OPTIDOC_SORTIE_MAX_MO:-500}
+      OPTIDOC_PIKEPDF_QUALITE: ${OPTIDOC_PIKEPDF_QUALITE:-40}
+      # Plafond par document, sous celui du conteneur : un seul fichier ne peut
+      # pas épuiser la mémoire des autres (pire cas mesuré : 2,1 Go).
+      OPTIDOC_MEMOIRE_MAX_MO: ${OPTIDOC_MEMOIRE_MAX_MO:-3072}
+      PYTHONDONTWRITEBYTECODE: "1"     # rootfs en lecture seule : pas de .pyc
+    volumes:
+      - spool:/spool                   # échange de fichiers + socket
+      - type: tmpfs                    # scratch du worker (rootfs read-only)
+        target: /tmp
+        tmpfs: { mode: 01777, size: 64m }   # inscriptible par le non-root ; en RAM, donc borné
+    # --- confinement ---
+    network_mode: "none"               # AUCUNE interface réseau
+    read_only: true                    # rootfs immuable
+    cap_drop: ["ALL"]                  # aucune capacité
+    security_opt:
+      - "no-new-privileges:true"       # pas d'escalade via setuid
+    # Bornes du conteneur : un emballement reste ici, l'hôte continue de tourner.
+    mem_limit: ${OPTIDOC_WORKER_MEMOIRE:-4g}
+    memswap_limit: ${OPTIDOC_WORKER_MEMOIRE:-4g}   # égal à mem_limit : pas de swap (ni pièce écrite sur le disque par ce biais)
+    pids_limit: 128
+    restart: on-failure:5
+    healthcheck:                       # prêt quand le socket est là
+      test: ["CMD", "test", "-S", "/spool/worker.sock"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  api:
+    image: ${OPTIDOC_IMAGE:-optidoc:0.8.0}
+    pull_policy: never
+    command: ["uvicorn", "app.api.application:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      <<: *limites
+      OPTIDOC_WORKER_SOCKET: /spool/worker.sock   # -> transport UDS (pas de sous-processus local)
+      OPTIDOC_SPOOL: /spool                        # dossiers de requête sur le volume partagé
+      OPTIDOC_ISOLATION_EXIGEE: "1"        # aucun document traité si le worker n'est pas isolé
+      # Total des envois présents (503 au-delà). À garder sous la taille de /tmp.
+      OPTIDOC_RECEPTION_MAX_MO: ${OPTIDOC_RECEPTION_MAX_MO:-900}
+      OPTIDOC_CLAMAV: ${OPTIDOC_CLAMAV:-}
+      OPTIDOC_CLAMAV_DELAI_S: ${OPTIDOC_CLAMAV_DELAI_S:-30}
+      # Vide = API sans authentification (avertissement au démarrage) : acceptable
+      # seulement en écoute locale. Définie = X-API-Key exigé (hors /health/*) ;
+      # l'UI web demande la clé à l'utilisateur (gardée le temps de l'onglet).
+      OPTIDOC_API_KEY: ${OPTIDOC_API_KEY:-}
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - spool:/spool
+      - type: tmpfs
+        target: /tmp
+        tmpfs: { mode: 01777, size: "${OPTIDOC_API_TMP:-1g}" }   # envois en cours de réception, en RAM
+    ports:
+      - "${OPTIDOC_BIND:-127.0.0.1}:${OPTIDOC_PORT:-8127}:8000"
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt:
+      - "no-new-privileges:true"
+    # Bornes du conteneur : un emballement reste ici, l'hôte continue de tourner.
+    mem_limit: ${OPTIDOC_API_MEMOIRE:-1536m}
+    memswap_limit: ${OPTIDOC_API_MEMOIRE:-1536m}   # égal à mem_limit : pas de swap (ni pièce écrite sur le disque par ce biais)
+    pids_limit: 128
+    restart: on-failure:5
+    healthcheck:                       # prêt = capable de TRAITER (worker joignable, isolation prouvée)
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    depends_on:
+      worker:
+        condition: service_healthy
+
+volumes:
+  # Volume partagé des deux conteneurs. Les fichiers n'y sont que TRANSITOIRES
+  # (purge immédiate après chaque requête — stateless). Pour un spool purement en
+  # RAM (jamais de PII sur disque), le backer en tmpfs :
+  #   spool:
+  #     driver: local
+  #     driver_opts: { type: tmpfs, device: tmpfs }
+  # (partage effectif entre conteneurs à confirmer au smoke test).
+  spool:

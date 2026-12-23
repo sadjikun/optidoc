@@ -1,0 +1,74 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Outils système (qpdf, veraPDF)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qpdf default-jre-headless
+          # veraPDF : validateur PDF/A (GPL-3 OU MPL-2.0), juge de conformité en CI
+          curl -sL -o /tmp/verapdf.zip \
+            "https://software.verapdf.org/rel/verapdf-installer.zip" \
+            && unzip -q /tmp/verapdf.zip -d /tmp/verapdf-installer || true
+          installeur=$(find /tmp/verapdf-installer -name "verapdf-izpack-installer-*.jar" | head -1)
+          if [ -n "$installeur" ]; then
+            printf '<?xml version="1.0" encoding="UTF-8"?><AutomatedInstallation langpack="eng"><com.izforge.izpack.panels.htmlhello.HTMLHelloPanel id="welcome"/><com.izforge.izpack.panels.target.TargetPanel id="install_dir"><installpath>/opt/verapdf</installpath></com.izforge.izpack.panels.target.TargetPanel><com.izforge.izpack.panels.packs.PacksPanel id="sdk_pack_select"><pack index="0" name="veraPDF GUI" selected="true"/><pack index="1" name="veraPDF Sample Plugins" selected="false"/></com.izforge.izpack.panels.packs.PacksPanel><com.izforge.izpack.panels.install.InstallPanel id="install"/><com.izforge.izpack.panels.finish.FinishPanel id="finish"/></AutomatedInstallation>' > /tmp/auto-install.xml
+            sudo java -jar "$installeur" /tmp/auto-install.xml || true
+            sudo ln -sf /opt/verapdf/verapdf /usr/local/bin/verapdf || true
+          fi
+          verapdf --version || echo "veraPDF indisponible : les tests de conformité se skipperont"
+
+      - name: Dépendances Python
+        run: |
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Suite de tests
+        run: pytest -v
+
+  integration:
+    # Les exemples de la doc d'intégration, exécutés contre la vraie topologie
+    # (api + worker --network=none + Landlock) : s'ils sont dans le dépôt,
+    # ils marchent.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Dépendances des exemples
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Pile compose (image construite depuis le dépôt)
+        run: docker compose up -d --build --wait
+
+      - name: Exemples d'intégration (curl, Python, Java)
+        run: ./integration/verifier.sh
+
+      - name: Isolation et purge
+        run: |
+          curl -sf localhost:8127/health/ready | tee /dev/stderr | grep -q '"isolation":"landlock"'
+          test "$(docker compose exec -T worker ls -A /spool)" = "worker.sock"
+
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker compose logs

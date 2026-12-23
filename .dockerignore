@@ -1,0 +1,10 @@
+# Liste positive du contexte de build
+*
+!app/
+!app/**
+!requirements.txt
+.venv/
+__pycache__/
+*.pyc
+.dockerignore
+Dockerfile

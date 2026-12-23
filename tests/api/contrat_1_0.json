@@ -1,0 +1,422 @@
+{
+ "RapportV1": {
+  "additionalProperties": false,
+  "description": "Rapport de traitement, livré dans l'en-tête `X-OptiDoc-Rapport` (JSON,\ncaractères non ASCII échappés). Métadonnées uniquement, jamais le contenu.",
+  "properties": {
+   "action": {
+    "description": "Ce qui a été fait, en clair.",
+    "title": "Action",
+    "type": "string"
+   },
+   "avertissements": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Avertissements",
+    "type": "array"
+   },
+   "controles": {
+    "$ref": "#/components/schemas/Controles"
+   },
+   "decision": {
+    "anyOf": [
+     {
+      "enum": [
+       "PROCESSED",
+       "REVIEW_REQUIRED"
+      ],
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "description": "PROCESSED : intégrable sans revue ; REVIEW_REQUIRED : un humain doit regarder la pièce (voir `motifs`). Présent sur /v1/normaliser.",
+    "title": "Decision"
+   },
+   "desarmement": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Desarmement"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "null si non demandé par le profil."
+   },
+   "dpi_effectif": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "Résolution médiane des images au placement réel.",
+    "title": "Dpi Effectif"
+   },
+   "dpi_final": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Dpi Final"
+   },
+   "duree_s": {
+    "title": "Duree S",
+    "type": "number"
+   },
+   "empreintes": {
+    "$ref": "#/components/schemas/Empreintes"
+   },
+   "fichier": {
+    "description": "Nom du fichier reçu (sans chemin).",
+    "title": "Fichier",
+    "type": "string"
+   },
+   "gain_pct": {
+    "title": "Gain Pct",
+    "type": "number"
+   },
+   "motifs": {
+    "anyOf": [
+     {
+      "items": {
+       "$ref": "#/components/schemas/Motif"
+      },
+      "type": "array"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "description": "Vide si PROCESSED.",
+    "title": "Motifs"
+   },
+   "pages": {
+    "title": "Pages",
+    "type": "integer"
+   },
+   "profil": {
+    "anyOf": [
+     {
+      "enum": [
+       "kyc",
+       "archivage",
+       "optimisation",
+       "messagerie"
+      ],
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "description": "Présent sur /v1/normaliser.",
+    "title": "Profil"
+   },
+   "requete_id": {
+    "description": "Identifiant de corrélation (= en-tête X-Request-ID).",
+    "title": "Requete Id",
+    "type": "string"
+   },
+   "schema_version": {
+    "const": "1.0",
+    "title": "Schema Version",
+    "type": "string"
+   },
+   "taille_apres": {
+    "description": "Octets livrés.",
+    "title": "Taille Apres",
+    "type": "integer"
+   },
+   "taille_avant": {
+    "description": "Octets reçus.",
+    "title": "Taille Avant",
+    "type": "integer"
+   },
+   "timings_ms": {
+    "additionalProperties": {
+     "type": "number"
+    },
+    "title": "Timings Ms",
+    "type": "object"
+   }
+  },
+  "required": [
+   "schema_version",
+   "requete_id",
+   "fichier",
+   "pages",
+   "dpi_effectif",
+   "dpi_final",
+   "action",
+   "taille_avant",
+   "taille_apres",
+   "gain_pct",
+   "duree_s",
+   "avertissements",
+   "desarmement",
+   "controles",
+   "timings_ms",
+   "empreintes"
+  ],
+  "title": "RapportV1",
+  "type": "object"
+ },
+ "Desarmement": {
+  "additionalProperties": false,
+  "properties": {
+   "applique": {
+    "title": "Applique",
+    "type": "boolean"
+   },
+   "motif": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "description": "Pourquoi le désarmement n'a pas été appliqué.",
+    "title": "Motif"
+   },
+   "retire": {
+    "description": "Éléments neutralisés (libellés).",
+    "items": {
+     "type": "string"
+    },
+    "title": "Retire",
+    "type": "array"
+   },
+   "verdict": {
+    "description": "CLEAN : rien de ciblé ; SANITIZED : contenu actif retiré (voir `retire`) ; SKIPPED_SIGNED : document signé rendu intact.",
+    "enum": [
+     "CLEAN",
+     "SANITIZED",
+     "SKIPPED_SIGNED"
+    ],
+    "title": "Verdict",
+    "type": "string"
+   }
+  },
+  "required": [
+   "applique",
+   "verdict"
+  ],
+  "title": "Desarmement",
+  "type": "object"
+ },
+ "Controles": {
+  "additionalProperties": false,
+  "description": "Constats faits sur le document LIVRÉ, après sa dernière écriture.",
+  "properties": {
+   "contenu_cible": {
+    "anyOf": [
+     {
+      "const": "PASSED",
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "description": "Désarmement re-vérifié sur le livrable.",
+    "title": "Contenu Cible"
+   },
+   "pagination": {
+    "anyOf": [
+     {
+      "const": "PASSED",
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Pagination"
+   },
+   "pdfa": {
+    "anyOf": [
+     {
+      "enum": [
+       "DECLARED",
+       "NOT_APPLIED"
+      ],
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "description": "DECLARED : marqueur PDF/A posé (conformité non certifiée fichier par fichier) ; NOT_APPLIED : document hors périmètre PDF/A.",
+    "title": "Pdfa"
+   },
+   "structure": {
+    "anyOf": [
+     {
+      "enum": [
+       "REPAIRED",
+       "RECOVERABLE_SIGNED"
+      ],
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "description": "REPAIRED : table des références reconstruite ; RECOVERABLE_SIGNED : structure abîmée mais document signé livré intact.",
+    "title": "Structure"
+   }
+  },
+  "title": "Controles",
+  "type": "object"
+ },
+ "Empreintes": {
+  "additionalProperties": false,
+  "properties": {
+   "entree_sha256": {
+    "description": "Fichier reçu, tel quel.",
+    "pattern": "^[0-9a-f]{64}$",
+    "title": "Entree Sha256",
+    "type": "string"
+   },
+   "sortie_sha256": {
+    "description": "PDF livré dans la réponse.",
+    "pattern": "^[0-9a-f]{64}$",
+    "title": "Sortie Sha256",
+    "type": "string"
+   }
+  },
+  "required": [
+   "entree_sha256",
+   "sortie_sha256"
+  ],
+  "title": "Empreintes",
+  "type": "object"
+ },
+ "Motif": {
+  "additionalProperties": false,
+  "properties": {
+   "code": {
+    "description": "Code stable : brancher le code dessus.",
+    "enum": [
+     "PDFA_NON_CERTIFIE",
+     "PDFA_NON_APPLIQUE",
+     "DOCUMENT_SIGNE_NON_DESARME",
+     "DESARMEMENT_NON_VERIFIE",
+     "TAILLE_AU_DELA_CIBLE",
+     "STRUCTURE_ABIMEE_SIGNE"
+    ],
+    "title": "Code",
+    "type": "string"
+   },
+   "libelle": {
+    "description": "Explication lisible (peut évoluer).",
+    "title": "Libelle",
+    "type": "string"
+   }
+  },
+  "required": [
+   "code",
+   "libelle"
+  ],
+  "title": "Motif",
+  "type": "object"
+ },
+ "Probleme": {
+  "description": "Erreur au format RFC 9457 (`application/problem+json`).",
+  "properties": {
+   "code": {
+    "description": "Code stable.",
+    "enum": [
+     "FORMAT_NON_PRIS_EN_CHARGE",
+     "AUTHENTIFICATION_REQUISE",
+     "RESSOURCE_INTROUVABLE",
+     "METHODE_NON_AUTORISEE",
+     "LIMITE_DEPASSEE",
+     "PARAMETRE_INVALIDE",
+     "DOCUMENT_ILLISIBLE",
+     "PDF_CHIFFRE",
+     "PLAFOND_PAGES",
+     "DESARMEMENT_IMPOSSIBLE",
+     "CONTROLE_SORTIE_ECHOUE",
+     "DELAI_DEPASSE",
+     "ANTIVIRUS_REFUS",
+     "DOCUMENT_REFUSE",
+     "ERREUR_INTERNE",
+     "CAPACITE_ATTEINTE",
+     "ANTIVIRUS_INDISPONIBLE",
+     "SERVICE_INDISPONIBLE"
+    ],
+    "title": "Code",
+    "type": "string"
+   },
+   "detail": {
+    "description": "Explication lisible (peut évoluer).",
+    "title": "Detail",
+    "type": "string"
+   },
+   "erreurs": {
+    "anyOf": [
+     {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "description": "Détail des paramètres invalides.",
+    "title": "Erreurs"
+   },
+   "requete_id": {
+    "title": "Requete Id",
+    "type": "string"
+   },
+   "status": {
+    "title": "Status",
+    "type": "integer"
+   },
+   "title": {
+    "title": "Title",
+    "type": "string"
+   },
+   "type": {
+    "description": "URI du type d'erreur : urn:optidoc:erreur:<code>.",
+    "title": "Type",
+    "type": "string"
+   }
+  },
+  "required": [
+   "type",
+   "title",
+   "status",
+   "detail",
+   "code",
+   "requete_id"
+  ],
+  "title": "Probleme",
+  "type": "object"
+ }
+}

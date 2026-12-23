@@ -1,0 +1,19 @@
+# Dépendances DIRECTES du produit (intervalles). Ce fichier n'est PAS installé
+# tel quel : il est compilé en lock exact + empreintes dans requirements.txt
+#   .venv/bin/pip-compile --generate-hashes --allow-unsafe --strip-extras requirements.in
+# Une image reconstruite embarque ainsi les versions testées.
+fastapi>=0.115
+uvicorn>=0.30
+pypdf>=5.0
+# requis par pypdf pour reconnaître un PDF chiffré AES et le refuser avec le
+# bon message (« chiffré » et non « illisible »)
+cryptography>=42
+python-multipart>=0.0.9
+# passe images
+pikepdf>=10.9
+pillow>=11.0
+# conversion images → PDF : enveloppe fidèle + décodage HEIC
+img2pdf>=0.5
+pillow-heif>=0.16
+# vérification perceptuelle de rendu — BSD-3/Apache-2.0
+pypdfium2>=5

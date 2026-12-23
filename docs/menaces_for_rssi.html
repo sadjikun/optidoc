@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OptiDoc — Sécurité des justificatifs</title>
+  <style>
+    :root {
+      --ivory:    #FAF9F5;
+      --slate:    #141413;
+      --clay:     #D97757;
+      --rust:     #B04A3F;
+      --oat:      #E3DACC;
+      --olive:    #788C5D;
+      --gray-150: #F0EEE6;
+      --gray-300: #D1CFC5;
+      --gray-500: #87867F;
+      --gray-700: #3D3D3A;
+      --white:    #FFFFFF;
+
+      --serif: ui-serif, Georgia, 'Times New Roman', serif;
+      --sans:  system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --mono:  ui-monospace, 'SF Mono', Menlo, Monaco, monospace;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--ivory);
+      color: var(--gray-700);
+      line-height: 1.55;
+      padding: 56px 32px 120px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page { max-width: 1060px; margin: 0 auto; }
+
+    header.page-head { margin-bottom: 40px; max-width: 820px; }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gray-500);
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: 38px;
+      line-height: 1.15;
+      color: var(--slate);
+      margin-bottom: 18px;
+      letter-spacing: -0.01em;
+    }
+
+    .prompt-box {
+      background: var(--gray-150);
+      border: 1.5px solid var(--gray-300);
+      border-radius: 12px;
+      padding: 16px 20px;
+      font-size: 14.5px;
+      color: var(--gray-700);
+    }
+    .prompt-box .label {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gray-500);
+      display: block;
+      margin-bottom: 6px;
+    }
+    .prompt-box p + p { margin-top: 10px; }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 64px;
+    }
+    @media (max-width: 900px) { .summary { grid-template-columns: repeat(2, 1fr); } }
+    .summary .cell {
+      background: var(--white);
+      border: 1.5px solid var(--gray-300);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .summary .k {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gray-500);
+      margin-bottom: 6px;
+    }
+    .summary .v {
+      font-size: 16px;
+      color: var(--slate);
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .summary .v.accent { color: var(--clay); }
+
+    section { margin-bottom: 60px; }
+
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      margin-bottom: 8px;
+    }
+    .sec-head .num {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: var(--oat);
+      color: var(--slate);
+      padding: 3px 9px;
+      border-radius: 8px;
+    }
+    .sec-head h2 {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: 26px;
+      color: var(--slate);
+      letter-spacing: -0.01em;
+    }
+    .sec-intro {
+      font-size: 14.5px;
+      color: var(--gray-500);
+      max-width: 760px;
+      margin-bottom: 24px;
+    }
+
+    .panel {
+      background: var(--white);
+      border: 1.5px solid var(--gray-300);
+      border-radius: 12px;
+      padding: 22px 24px;
+    }
+    .panel + .panel { margin-top: 16px; }
+    .panel h3 {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: 18px;
+      color: var(--slate);
+      margin-bottom: 8px;
+    }
+    .panel p { font-size: 14.5px; margin-bottom: 10px; }
+    .panel p:last-child { margin-bottom: 0; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 820px) { .two-col { grid-template-columns: 1fr; } }
+    .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    @media (max-width: 900px) { .three-col { grid-template-columns: 1fr; } }
+
+    ul.plain { list-style: none; }
+    ul.plain li {
+      font-size: 14.5px;
+      padding: 8px 0 8px 24px;
+      position: relative;
+      border-bottom: 1px solid var(--gray-150);
+    }
+    ul.plain li:last-child { border-bottom: none; }
+    ul.plain li::before {
+      content: "";
+      position: absolute;
+      left: 4px; top: 15px;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--gray-300);
+    }
+    ul.plain.yes li::before { background: var(--olive); }
+    ul.plain.no  li::before { background: var(--rust); }
+
+    .chip {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    .chip.now  { background: #E4E9DC; color: #4B5C39; }
+    .chip.mvp  { background: var(--gray-150); color: var(--gray-500); border: 1px solid var(--gray-300); }
+    .chip.road { background: #FBF1EA; color: #8A4B2F; border: 1px solid #E8C9B5; }
+
+    table.data {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    table.data th {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gray-500);
+      text-align: left;
+      font-weight: 500;
+      padding: 8px 12px 8px 0;
+      border-bottom: 1.5px solid var(--gray-300);
+    }
+    table.data td {
+      padding: 10px 12px 10px 0;
+      border-bottom: 1px solid var(--gray-150);
+      vertical-align: top;
+    }
+    table.data tr:last-child td { border-bottom: none; }
+    table.data td.mono { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
+    table.data td.nowrap { white-space: nowrap; }
+
+    .diagram {
+      background: var(--white);
+      border: 1.5px solid var(--gray-300);
+      border-radius: 12px;
+      padding: 24px;
+      overflow-x: auto;
+    }
+    .diagram svg { display: block; min-width: 880px; margin: 0 auto; }
+    .caption { font-size: 13px; color: var(--gray-500); margin-top: 12px; }
+
+    .callout {
+      border-radius: 12px;
+      padding: 16px 20px;
+      font-size: 14.5px;
+      margin-top: 20px;
+      border: 1.5px solid;
+    }
+    .callout .label {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      display: block;
+      margin-bottom: 6px;
+    }
+    .callout p + p { margin-top: 10px; }
+    .callout.positive { background: #EDEFE3; border-color: var(--olive); color: #4F5E37; }
+    .callout.caveat   { background: #FBF1EA; border-color: var(--clay);  color: #8A4B2F; }
+
+    strong { color: var(--slate); font-weight: 600; }
+    code {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      background: var(--gray-150);
+      border-radius: 4px;
+      padding: 1px 5px;
+    }
+
+    footer {
+      margin-top: 24px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--gray-500);
+      border-top: 1px solid var(--gray-300);
+      padding-top: 16px;
+    }
+  main{font:17px/1.6 system-ui,sans-serif}main h2{margin:38px 0 14px;font-size:1.55em}main h3{margin:20px 0 6px}main p{max-width:78ch;margin-bottom:14px}main a{color:#71422d;text-decoration:underline}main li{margin:9px 0 9px 24px}main code{overflow-wrap:anywhere}main details{padding:16px;background:white;border:1px solid #dedbd2;margin:10px 0}summary{cursor:pointer;font-weight:650}main details p{margin:12px 0}main .flow{padding:20px;background:#e5eddf;border-radius:12px}
+</style>
+</head>
+<body>
+<main class="page">
+<header class="page-head">
+<div class="eyebrow">OptiDoc · Dossier sécurité · v2 · 2026-12-22</div>
+<h1>Que devient un justificatif entre le portail et le dossier client ?</h1>
+<p>Une pièce envoyée par un client peut contenir un programme, ou simplement être trop complexe pour le logiciel qui l’ouvre. Deux questions distinctes se posent : comment protéger le serveur pendant la lecture ? Que peut-on ensuite transmettre au conseiller ?</p>
+<p class="flow"><b>Périmètre examiné :</b> installation Docker Compose à deux conteneurs, profil pièce client (<code>kyc</code>). Un lancement local de développement n’offre pas la même séparation.</p>
+</header>
+<h2>1. Suivre le fichier</h2>
+<ol>
+<li><b>Le portail transmet la pièce.</b> L’API vérifie la clé si elle est configurée, limite les volumes reçus et dépose le fichier dans un dossier temporaire. Si ClamAV est configuré, elle lui soumet la pièce avant traitement. Un antivirus configuré mais inaccessible interrompt le parcours.</li>
+<li><b>Un programme séparé lit le document.</b> Le conteneur de traitement n’est pas connecté au réseau de la banque. L’API lui transmet les instructions par un canal local. Les fichiers passent par un espace de travail partagé.</li>
+<li><b>Le service examine le résultat.</b> Pour les PDF non signés, un premier lecteur retire les éléments ciblés. Un deuxième cherche ce qui aurait pu rester. Le service vérifie aussi le nombre de pages et compare l’aspect du PDF livré à la référence.</li>
+<li><b>Le portail décide de la suite à partir du rapport.</b> Une réponse HTTP réussie peut contenir une pièce à examiner. La banque doit empêcher son classement automatique dans ce cas.</li>
+<li><b>Le service nettoie les fichiers de travail.</b> Il supprime l’entrée après traitement et le dossier à la fin de la réponse. Au redémarrage, il recherche les dossiers abandonnés. Les journaux techniques, eux, persistent selon la politique de l’exploitant.</li>
+</ol>
+<h2>2. Trois situations à distinguer</h2>
+<h3>Le fichier contient un script</h3>
+<p>Le profil pièce client demande le retrait des scripts, actions automatiques et pièces jointes ciblés. Si l’inspection finale échoue après cette opération, OptiDoc refuse le document. Ce contrôle ne détecte pas tous les logiciels malveillants.</p>
+<h3>Le document porte une signature</h3>
+<p>Lorsque le service reconnaît une signature, il conserve les octets de l’original et ne retire pas les éléments actifs. Le rapport signale cette exception et le résultat de l’inspection lorsqu’il est disponible. Le fichier doit suivre la procédure de revue de la banque, même si aucun contenu actif n’est signalé. </p>
+<p>OptiDoc ne vérifie pas qu’une signature est authentique. Un attaquant peut fabriquer un certificat au nom de son choix, ou signer lui-même un document piégé : le fichier ressort alors intact, signalé mais pas neutralisé. Nous recommandons de <strong>refuser les pièces marquées <code>CONTENU_ACTIF_CONSERVE</code></strong> et de vérifier la signature avec l’outil de confiance de la banque lorsqu’elle a une valeur juridique.</p>
+<h3>La comparaison ne couvre pas toutes les pages</h3>
+<p>Pour les pièces externes, une comparaison partielle, impossible ou défavorable demande une revue. Pour une image, la référence est le PDF issu de la première conversion. Une comparaison visuelle ne vérifie pas la véracité des informations.</p>
+<h3>Un montant ou un nom pourrait-il changer ?</h3>
+<p>Pour un PDF qui contient du texte, le service compare le texte de toutes les pages, les valeurs du formulaire et les signets avec ceux du fichier reçu. Un écart demande une revue. Sur un scan ou une photo, les chiffres sont des pixels : ce contrôle ne les lit pas, et la comparaison visuelle ne suffit pas à repérer un seul chiffre modifié.</p>
+<h3>Ce qu’OptiDoc laisse passer</h3>
+<p>Deux risques restent, même après un traitement réussi :</p>
+<ul>
+<li><strong>Une police ou une image piégée.</strong> OptiDoc ne reconstruit pas toutes celles que contient un PDF. Fabriquées pour exploiter une faille, elles peuvent atteindre le lecteur PDF du conseiller. Garder ce lecteur à jour reste indispensable.</li>
+<li><strong>Un lien d’hameçonnage.</strong> Les liens web restent cliquables : OptiDoc retire ce qui s’exécute ou ouvre un fichier, il ne juge pas une adresse.</li>
+</ul>
+<h2>3. Ce que l’équipe sécurité peut vérifier</h2>
+<p>Chaque point relie une mesure à un contrôle reproductible. Ces contrôles ne remplacent pas une revue indépendante de l’installation.</p>
+<details open><summary>Un traitement peut-il lire la pièce du client voisin ?</summary>
+<p>Linux restreint les accès aux dossiers de travail avec Landlock. Au démarrage, le superviseur lance un essai de lecture, d’écriture et de consultation du dossier voisin. Si l’essai échoue alors que l’isolation est exigée, le superviseur ne démarre pas. Le filtre seccomp limite également les opérations système disponibles.</p>
+<p>À vérifier sur la machine cible : configuration <code>network_mode: none</code>, résultat de <code>/health/ready</code> et journaux de démarrage. L’API contrôle le niveau d’isolation annoncé avant de confier une pièce au worker. Cette annonce ne prouve pas à elle seule l’intégrité du serveur.</p></details>
+<details open><summary>Que se passe-t-il si les fichiers arrivent trop vite ?</summary>
+<p>Le service compte les octets des requêtes en cours et limite les traitements simultanés. Lorsque la capacité manque, le portail doit savoir attendre et réessayer. Le budget de réception s’applique par processus API : revérifier le dimensionnement en cas de multiplication des processus.</p>
+<p>Essai proposé : surveiller les octets en réception, la mémoire et les refus sur le serveur prévu, puis vérifier le retour au niveau initial. Voir <code>tests/api/test_admission.py</code>.</p></details>
+<details open><summary>Quelles traces restent après un incident ?</summary>
+<p>Le journal d’audit comprend notamment un identifiant de requête, les empreintes numériques, les tailles et la décision. Ne pas placer de nom de client dans l’identifiant. Vérifier les permissions, la rotation des journaux, les traces du portail et les sauvegardes des volumes temporaires.</p>
+<p>Tester une interruption sur pièces fictives, vérifier le nettoyage après reprise et examiner les journaux. Voir <code>tests/api/test_spool.py</code> et <code>tests/api/test_contrat.py</code>.</p></details>
+<h2>4. Avant de confier des pièces réelles au service</h2>
+<ul>
+<li><b>Exploitation :</b> limiter les accès réseau, configurer le chiffrement des échanges, l’authentification et les quotas. Autoriser uniquement les échanges nécessaires, notamment avec l’antivirus retenu.</li>
+<li><b>Sécurité :</b> vérifier l’image déployée et les restrictions Linux, convenir des mises à jour et faire examiner le déploiement indépendamment.</li>
+<li><b>Métier :</b> réserver les profils optimisation et messagerie aux documents de confiance. Désigner les personnes habilitées à examiner les exceptions et leur environnement de lecture.</li>
+<li><b>Protection des données :</b> faire valider les traitements, les accès et la durée de conservation des traces. L’effacement des fichiers de travail ne dispense pas de cet examen.</li>
+</ul>
+<footer><a href="deploiement.md">Installer et contrôler</a> · <a href="integration.md">Intégrer</a></footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OptiDoc</title>
+<style>
+  /* ---- Marque blanche : ajuster ces variables pour un client ---- */
+  :root {
+    --accent:        #1F5F5B;   /* couleur principale (boutons, accents) */
+    --accent-clair:  #EAF2F1;
+    --encre:         #1C1C1A;
+    --texte:         #3D3D3A;
+    --texte-doux:    #85847E;
+    --fond:          #F7F6F3;
+    --carte:         #FFFFFF;
+    --bord:          #DCDAD3;
+    --ok:            #2E7D4F;
+    --alerte:        #A96A0B;
+    --erreur:        #B3261E;
+    --rayon:         12px;
+    --police: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: var(--police);
+    background: var(--fond);
+    color: var(--texte);
+    line-height: 1.5;
+    padding: 40px 20px 80px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 720px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .logo { font-size: 26px; font-weight: 700; color: var(--encre); letter-spacing: -0.01em; }
+  .logo span { color: var(--accent); }
+  .badge-securite {
+    font-size: 12.5px;
+    color: var(--texte-doux);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .badge-securite::before {
+    content: "";
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--ok);
+    flex: none;
+  }
+
+  /* ---- zone de dépôt ---- */
+  .depot {
+    background: var(--carte);
+    border: 2px dashed var(--bord);
+    border-radius: var(--rayon);
+    padding: 48px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .depot:hover, .depot:focus-visible { border-color: var(--accent); outline: none; }
+  .depot.survol { border-color: var(--accent); background: var(--accent-clair); }
+  .depot .icone { font-size: 34px; margin-bottom: 10px; }
+  .depot .principal { font-size: 17px; font-weight: 600; color: var(--encre); }
+  .depot .secondaire { font-size: 14px; color: var(--texte-doux); margin-top: 4px; }
+  #selecteur { display: none; }
+
+  /* ---- option ---- */
+  .option {
+    display: flex; align-items: center; gap: 10px;
+    margin: 18px 2px 26px;
+    font-size: 14.5px;
+    user-select: none;
+  }
+  .option input { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+  .option label { cursor: pointer; }
+  .option .detail { color: var(--texte-doux); }
+
+  /* ---- lignes de fichiers ---- */
+  .fichier {
+    background: var(--carte);
+    border: 1.5px solid var(--bord);
+    border-radius: var(--rayon);
+    padding: 14px 18px;
+    margin-bottom: 10px;
+  }
+  .fichier .entete { display: flex; align-items: center; gap: 12px; }
+  .fichier .nom {
+    font-size: 14.5px; font-weight: 600; color: var(--encre);
+    flex: 1; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .tailles { font-size: 14px; color: var(--texte); white-space: nowrap; }
+  .tailles .fleche { color: var(--texte-doux); margin: 0 4px; }
+  .gain {
+    font-size: 13px; font-weight: 700;
+    padding: 2px 9px; border-radius: 99px; white-space: nowrap;
+  }
+  .gain.positif { background: #E7F2EA; color: var(--ok); }
+  .gain.neutre  { background: #F0EFEA; color: var(--texte-doux); }
+  .explication { font-size: 13px; color: var(--texte-doux); margin-top: 6px; }
+  .avertissement { font-size: 13px; color: var(--alerte); margin-top: 4px; }
+  .signature { border: 1px solid var(--alerte); border-radius: 10px; padding: 12px 14px; margin-top: 10px; font-size: 14px; }
+  .signature strong { display: block; color: var(--encre); }
+  .signature ul { margin: 6px 0; padding-left: 20px; }
+  .signature p { margin: 6px 0; }
+  .signature .danger { color: var(--erreur); font-weight: 600; }
+  .signature button { font: inherit; padding: 7px 14px; margin-top: 6px; border: 1px solid var(--alerte); border-radius: 8px; background: transparent; color: var(--encre); cursor: pointer; }
+  .probleme { font-size: 13px; color: var(--erreur); margin-top: 4px; }
+
+  .telecharger {
+    font-size: 13.5px; font-weight: 600;
+    color: var(--carte); background: var(--accent);
+    border: none; border-radius: 8px;
+    padding: 7px 14px; cursor: pointer;
+    text-decoration: none; white-space: nowrap;
+  }
+  .telecharger:hover { filter: brightness(1.1); }
+
+  .attente { color: var(--texte-doux); font-size: 13.5px; white-space: nowrap; }
+  @keyframes pulsation { 50% { opacity: .35; } }
+  .attente.encours { animation: pulsation 1.2s ease-in-out infinite; }
+
+  /* ---- bilan ---- */
+  .bilan {
+    display: none;
+    background: var(--accent-clair);
+    border: 1.5px solid var(--accent);
+    border-radius: var(--rayon);
+    padding: 14px 18px;
+    margin-top: 18px;
+    font-size: 14.5px;
+    color: var(--encre);
+  }
+  .bilan strong { color: var(--accent); }
+  .bilan .mail-ok { display: block; margin-top: 4px; color: var(--ok); font-weight: 600; }
+
+  footer {
+    margin-top: 40px;
+    font-size: 12px;
+    color: var(--texte-doux);
+    text-align: center;
+  }
+  select,button { font:inherit; color:var(--encre); background:var(--carte); border:1px solid var(--bord); border-radius:8px; padding:9px; }
+  .option,header,.fichier .entete { flex-wrap:wrap; }
+  .option button { margin-left:auto; cursor:pointer; }
+  .fichier .nom { min-width:120px; }
+  h1 { font-size:23px; color:var(--encre); }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="logo">Opti<span>Doc</span></div>
+    <div class="badge-securite" id="sante">Vérification du service…</div>
+  </header>
+
+  <h1>Préparer mes documents</h1>
+  <div class="option">
+    <label for="profil">Usage</label>
+    <select id="profil">
+      <option value="kyc">Pièce client · retirer les contenus actifs ciblés</option>
+      <option value="archivage">Archivage · préparer un PDF/A à vérifier</option>
+      <option value="optimisation">Alléger un document de confiance</option>
+      <option value="messagerie">Mail · document de confiance, cible de 10 Mo</option>
+    </select>
+    <button id="effacer">Effacer les résultats</button>
+  </div>
+  <p>Fichier reçu d’un client ? Choisissez « Pièce client ». Les modes Alléger et Mail ne retirent pas les scripts. Une pièce signée détectée reste inchangée.</p>
+  <div class="depot" id="depot" role="button" tabindex="0"
+       aria-label="Choisir des PDF ou des images">
+    <div class="icone">📄</div>
+    <div class="principal">Déposez vos fichiers ou cliquez pour les choisir</div>
+    <div class="secondaire">PDF, JPEG, PNG, HEIC · Un PDF par fichier</div>
+  </div>
+  <input type="file" id="selecteur" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif" multiple>
+
+  <div id="liste" aria-live="polite"></div>
+
+  <div class="bilan" id="bilan"></div>
+
+  <footer>Les téléchargements restent disponibles dans cet onglet jusqu’à effacement.</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const depot = document.getElementById("depot");
+  const selecteur = document.getElementById("selecteur");
+  const liste = document.getElementById("liste");
+  const bilan = document.getElementById("bilan");
+  const profil = document.getElementById("profil");
+  const sante = document.getElementById("sante");
+  fetch("/health/ready").then(r => {
+    sante.textContent = r.ok ? "Service disponible" : "Service indisponible";
+  }).catch(() => { sante.textContent = "Service injoignable"; });
+  let lot = new AbortController();
+  let cleAbandonnee = false;
+  const entetesCle = () => {
+    const cle = sessionStorage.getItem("optidoc_cle");
+    return cle ? { "X-API-Key": cle } : {};
+  };
+  document.getElementById("effacer").onclick = () => {
+    lot.abort();
+    lot = new AbortController();
+    liste.querySelectorAll("a").forEach(a => URL.revokeObjectURL(a.href));
+    liste.replaceChildren();
+    resultats.length = 0;
+    bilan.style.display = "none";
+  };
+
+  const resultats = [];      // {avant, apres} des fichiers terminés
+  let chaine = Promise.resolve();   // traitement séquentiel
+
+  /* ---------- utilitaires ---------- */
+
+  function tailleHumaine(octets) {
+    if (octets >= 1_000_000) return (octets / 1_000_000).toFixed(2).replace(".", ",") + " Mo";
+    return Math.round(octets / 1_000) + " ko";
+  }
+
+  function humaniser(rapport) {
+    const compression = (rapport.transformations || []).find(t => t.nom === "COMPRESSION");
+    return {
+      DOWNSAMPLED_DEGRADED: "Qualité réduite pour tenir la taille demandée",
+      DOWNSAMPLED: "Résolution ajustée au seuil de lisibilité",
+      RECOMPRESSED: "Images recompressées",
+      LOSSLESS: "Optimisation sans perte",
+      INSUFFICIENT_GAIN: "Compression non retenue",
+      NO_RELIABLE_RESULT: "Compression non retenue",
+      SIGNED_DOCUMENT: "Document signé, rendu intact",
+    }[compression?.methode || compression?.raison] || rapport.action;
+  }
+
+  /* ---------- interactions zone de dépôt ---------- */
+
+  depot.addEventListener("click", () => selecteur.click());
+  depot.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selecteur.click(); }
+  });
+  selecteur.addEventListener("change", () => { ajouter(selecteur.files); selecteur.value = ""; });
+
+  ["dragenter", "dragover"].forEach((ev) =>
+    depot.addEventListener(ev, (e) => { e.preventDefault(); depot.classList.add("survol"); }));
+  ["dragleave", "drop"].forEach((ev) =>
+    depot.addEventListener(ev, (e) => { e.preventDefault(); depot.classList.remove("survol"); }));
+  depot.addEventListener("drop", (e) => ajouter(e.dataTransfer.files));
+
+  /* ---------- traitement ---------- */
+
+  function ajouter(fichiers) {
+    for (const f of fichiers) {
+      const ligne = creerLigne(f);
+      if (!/\.(pdf|jpe?g|png|heic|heif)$/i.test(f.name)) {
+        terminerErreur(ligne, "Format non pris en charge.");
+        continue;
+      }
+      const usage = profil.value, signal = lot.signal;
+      chaine = chaine.then(() => signal.aborted || traiter(f, ligne, usage, signal))
+        .catch(() => terminerErreur(ligne, "Transfert interrompu."));
+    }
+  }
+
+  function creerLigne(f) {
+    const div = document.createElement("div");
+    div.className = "fichier";
+    div.innerHTML =
+      '<div class="entete">' +
+        '<div class="nom"></div>' +
+        '<div class="tailles"></div>' +
+        '<div class="statut attente">en attente…</div>' +
+      "</div>" +
+      '<div class="details"></div>';
+    div.querySelector(".nom").textContent = f.name;
+    div.querySelector(".tailles").textContent = tailleHumaine(f.size);
+    liste.appendChild(div);
+    return div;
+  }
+
+  async function traiter(f, ligne, usage, signal) {
+    const statut = ligne.querySelector(".statut");
+    statut.textContent = "traitement en cours…";
+    statut.classList.add("encours");
+
+    const donnees = new FormData();
+    donnees.append("fichier", f);
+    const url = "/v1/normaliser?profil=" + encodeURIComponent(usage);
+
+    let reponse;
+    try {
+      reponse = await fetch(url, { method: "POST", body: donnees, signal, headers: entetesCle() });
+      // Serveur protégé par clé : la demander UNE fois par lot (pas une boîte
+      // de dialogue par fichier), la garder pour l'onglet seulement.
+      if (reponse.status === 401 && !cleAbandonnee) {
+        const cle = prompt("Ce serveur demande une clé d'accès (X-API-Key) :");
+        if (cle && cle.trim()) {
+          sessionStorage.setItem("optidoc_cle", cle.trim());
+          reponse = await fetch(url, { method: "POST", body: donnees, signal, headers: entetesCle() });
+          if (reponse.status === 401) { sessionStorage.removeItem("optidoc_cle"); cleAbandonnee = true; }
+        } else {
+          cleAbandonnee = true;
+        }
+      }
+    } catch {
+      return terminerErreur(ligne, "Serveur injoignable — réessayez.");
+    }
+
+    if (!reponse.ok) {
+      let detail = "Erreur " + reponse.status;
+      try { detail = (await reponse.json()).detail || detail; } catch {}
+      return terminerErreur(ligne, detail);
+    }
+
+    let rapport = {};
+    try { rapport = JSON.parse(reponse.headers.get("X-OptiDoc-Rapport") || "{}"); } catch {}
+    const blob = await reponse.blob();
+    if (signal.aborted) return;
+
+    afficherResultat(ligne, f, rapport, blob);
+    resultats.push({ avant: rapport.taille_avant || f.size, apres: rapport.taille_apres || blob.size });
+    majBilan();
+  }
+
+  function afficherResultat(ligne, f, rapport, blob) {
+    const avant = rapport.taille_avant || f.size;
+    const apres = rapport.taille_apres || blob.size;
+    const gainPct = rapport.gain_pct || 0;
+    const intact = avant === apres;
+
+    ligne.querySelector(".tailles").innerHTML = intact
+      ? tailleHumaine(avant)
+      : tailleHumaine(avant) + '<span class="fleche">→</span><strong>' + tailleHumaine(apres) + "</strong>";
+
+    const statut = ligne.querySelector(".statut");
+    statut.classList.remove("attente", "encours");
+    statut.innerHTML = "";
+
+    const badge = document.createElement("span");
+    badge.className = "gain " + (intact ? "neutre" : "positif");
+    badge.textContent = intact ? "même taille" : (gainPct < 0 ? "+" : "−") + Math.round(Math.abs(gainPct)) + " %";
+    statut.appendChild(badge);
+
+    const lien = document.createElement("a");
+    lien.className = "telecharger";
+    lien.style.marginLeft = "10px";
+    lien.textContent = "Télécharger";
+    lien.href = URL.createObjectURL(blob);
+    lien.download = f.name.replace(/\.[^.]+$/, "") + "_optidoc.pdf";
+    const details = ligne.querySelector(".details");
+    if (rapport.document_signe) demanderConfirmation(rapport, details, statut, lien);
+    else statut.appendChild(lien);
+
+    const expl = document.createElement("div");
+    expl.className = "explication";
+    const verdicts = {CLEAN:"Aucun élément ciblé détecté", SANITIZED:"Éléments actifs retirés", SKIPPED_SIGNED:"Document signé : contenus actifs éventuels laissés en place"};
+    expl.textContent = [rapport.profil, humaniser(rapport), verdicts[rapport.desarmement?.verdict],
+      rapport.controles?.pagination === "PASSED" && "Pagination vérifiée",
+      ["PASSED", "PARTIAL"].includes(rapport.controles?.rendu) && "Aspect comparé à l'original (" +
+        rapport.controles.rendu_pages_comparees + " page(s) sur " + rapport.pages + ")",
+      rapport.decision === "REVIEW_REQUIRED" && "À examiner avant de classer : " +
+        (rapport.motifs || []).map(m => m.libelle).join(", ")].filter(Boolean).join(" · ");
+    details.appendChild(expl);
+
+    for (const a of rapport.avertissements || []) {
+      const avert = document.createElement("div");
+      avert.className = "avertissement";
+      avert.textContent = "⚠ " + a;
+      details.appendChild(avert);
+    }
+  }
+
+  // Un document signé est rendu tel quel : la personne voit ce qu'annonce la
+  // signature et ce que contient le fichier, puis décide de le récupérer ou non.
+  function demanderConfirmation(rapport, details, statut, lien) {
+    const cadre = document.createElement("div");
+    cadre.className = "signature";
+    const ajouter = (balise, texte, classe, parent = cadre) => {
+      const e = document.createElement(balise);
+      e.textContent = texte;
+      if (classe) e.className = classe;
+      parent.appendChild(e);
+      return e;
+    };
+    ajouter("strong", "Document signé, rendu sans modification");
+    const liste = ajouter("ul", "");
+    const signatures = rapport.signatures || [];
+    for (const s of signatures) {
+      const jour = s.date && /^\d{4}-\d\d-\d\d/.test(s.date) && s.date.slice(0, 10).split("-").reverse().join("/");
+      ajouter("li", ["Signé par " + (s.signataire || "un signataire non nommé"), jour && "le " + jour,
+        s.emetteur && "certificat émis par " + s.emetteur, s.raison && "raison : " + s.raison]
+        .filter(Boolean).join(", "), "", liste);
+    }
+    if (!signatures.length)
+      ajouter("p", "Les détails de la signature n'ont pas pu être lus.", "danger");
+    ajouter("p", "Ce que dit une signature vient du document. OptiDoc ne vérifie pas qu'elle est authentique.");
+    if (signatures.length && !signatures.some(s => s.couvre_tout_le_fichier))
+      ajouter("p", "Les signatures examinées ne couvrent pas la fin du fichier.", "danger");
+    const restant = rapport.desarmement?.restant;
+    if (restant?.length)
+      ajouter("p", "Il contient du contenu actif, laissé en place : " + restant.join(", ") + ".", "danger");
+    else if (!rapport.desarmement)
+      ajouter("p", "Ce profil ne recherche pas le contenu actif.");
+    const bouton = ajouter("button", "Récupérer le fichier malgré l'avertissement");
+    bouton.type = "button";
+    bouton.addEventListener("click", () => {
+      cadre.removeChild(bouton);
+      statut.appendChild(lien);
+      lien.focus();
+    });
+    details.appendChild(cadre);
+  }
+
+  function terminerErreur(ligne, message) {
+    const statut = ligne.querySelector(".statut");
+    statut.classList.remove("encours");
+    statut.textContent = "échec";
+    const p = document.createElement("div");
+    p.className = "probleme";
+    p.textContent = message;
+    ligne.querySelector(".details").appendChild(p);
+  }
+
+  function majBilan() {
+    if (resultats.length < 2) return;
+    const avant = resultats.reduce((s, r) => s + r.avant, 0);
+    const apres = resultats.reduce((s, r) => s + r.apres, 0);
+    const gain = Math.round((1 - apres / avant) * 100);
+    bilan.style.display = "block";
+    bilan.innerHTML =
+      resultats.length + " fichiers prêts · " + tailleHumaine(avant) + " → <strong>" + tailleHumaine(apres) +
+      "</strong>" + (gain > 0 ? " (−" + gain + " %)" : "");
+    if (resultats.length) {
+      const ok = document.createElement("span");
+      ok.className = "mail-ok";
+      ok.textContent = "Pièces jointes encodées ≈ " + tailleHumaine(apres * 1.37) + " hors message. Vérifiez le quota mail.";
+      bilan.appendChild(ok);
+    }
+  }
+})();
+</script>
+</body>
+</html>
