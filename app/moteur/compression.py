@@ -204,7 +204,7 @@ def _viser_taille(ctx: _Contexte, base: Tentative, taille_cible_mo: float) -> Te
     On ne descend sous le plancher que si cela fait tenir la cible : à défaut,
     livrer 100 dpi ferait perdre en lisibilité un document qui resterait trop
     gros. Du plus lisible au moins lisible : le premier palier valide est le bon."""
-    cible = int(taille_cible_mo * 1_000_000)
+    cible = int(min(taille_cible_mo * 1_000_000, 1e15))  # 1e308 Mo déborde en infini
     if base.taille <= cible:
         return base
     for palier in PALIERS_DEGRADES:

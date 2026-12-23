@@ -331,3 +331,10 @@ def test_reception_saturee_n_accuse_pas_le_fichier(monkeypatch):
     assert reponse.status_code == 503, reponse.text
     assert reponse.json()["code"] == "CAPACITE_ATTEINTE"
     assert reponse.headers["retry-after"]
+
+
+def test_taille_cible_demesuree_n_est_pas_une_erreur_interne(scan_200dpi):
+    """Trouvé par le fuzz : 1e308 Mo, en octets, déborde en infini."""
+    reponse = client.post("/compresser", params={"taille_cible_mo": 1e308},
+                          files={"fichier": ("a.pdf", scan_200dpi.read_bytes())})
+    assert reponse.status_code == 200
