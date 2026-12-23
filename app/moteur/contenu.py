@@ -12,6 +12,7 @@ Limite : le texte d'un scan ou d'une photo est fait de pixels, donc absent ici."
 
 from __future__ import annotations
 
+import io
 from pathlib import Path
 
 from .a_part import executer
@@ -22,27 +23,69 @@ _PROFONDEUR_MAX = 30
 _CLES = ("/FT", "/V", "/RV", "/DV", "/AS", "/Opt")
 
 
-def _textes(chemin: Path) -> list[str]:
-    """Le texte de chaque page, avec ce qu'affichent ses champs et annotations.
+def _sans_heritage(chemin: Path) -> bytes | Path:
+    """Le PDF, où chaque page annotée porte elle-même ses ressources.
 
-    pdfium ne lit que le contenu de la page. On y fond d'abord les annotations
-    visibles, en mémoire : le fichier n'est pas modifié."""
+    Fondre les annotations fait perdre à une page les ressources (polices,
+    images) héritées du nœud /Pages : son texte disparaîtrait. On les recopie,
+    en mémoire, et seulement si le cas se présente."""
+    from pypdf import PdfReader, PdfWriter
+    from pypdf.generic import NameObject
+
+    lecteur = PdfReader(chemin)
+    a_voir, vus, modifie = [(lecteur.trailer["/Root"]["/Pages"], None)], set(), False
+    while a_voir:
+        noeud, ressources = a_voir.pop()
+        noeud = noeud.get_object()
+        if id(noeud) in vus:
+            raise ValueError("arbre des pages cyclique")
+        vus.add(id(noeud))
+        if "/Resources" in noeud:
+            ressources = noeud.raw_get("/Resources")
+        elif ressources is not None and "/Annots" in noeud:
+            noeud[NameObject("/Resources")] = ressources
+            modifie = True
+        a_voir += [(enfant, ressources) for enfant in noeud.get("/Kids", [])]
+    if not modifie:
+        return chemin
+    copie = io.BytesIO()
+    PdfWriter(clone_from=lecteur).write(copie)
+    return copie.getvalue()
+
+
+def _textes(chemin: Path) -> list[tuple[str, str]]:
+    """Pour chaque page, son texte, puis le même avec ce qu'affichent ses champs
+    et annotations (vide s'il n'y en a pas).
+
+    pdfium ne lit que le contenu de la page. On y fond donc les annotations
+    visibles, en mémoire. Le premier texte est lu avant : un défaut de cette
+    étape ne peut pas cacher un changement dans la page."""
     import pypdfium2
     from pypdfium2 import raw
 
-    pdf = pypdfium2.PdfDocument(str(chemin))
+    def lire(page) -> str:
+        texte = page.get_textpage()
+        try:
+            return texte.get_text_range()
+        finally:
+            texte.close()
+
+    source = _sans_heritage(chemin)
+    pdf = pypdfium2.PdfDocument(source if isinstance(source, bytes) else str(source))
     try:
         textes = []
         for numero in range(len(pdf)):
             page = pdf[numero]
-            if raw.FPDFPage_Flatten(page, raw.FLAT_NORMALDISPLAY) == raw.FLATTEN_FAIL:
-                raise ValueError("annotations illisibles")
-            page.close()  # le texte fondu n'apparaît qu'à la réouverture de la page
-            page = pdf[numero]
-            texte = page.get_textpage()
-            textes.append(texte.get_text_range())
-            texte.close()
+            seul, fondu = lire(page), ""
+            etat = raw.FPDFPage_Flatten(page, raw.FLAT_NORMALDISPLAY)
             page.close()
+            if etat == raw.FLATTEN_FAIL:
+                raise ValueError("annotations illisibles")
+            if etat != raw.FLATTEN_NOTHINGTODO:
+                page = pdf[numero]  # le texte fondu n'apparaît qu'à la réouverture
+                fondu = lire(page)
+                page.close()
+            textes.append((seul, fondu))
         return textes
     finally:
         pdf.close()
@@ -103,7 +146,7 @@ def comparer(avant: Path, apres: Path) -> dict:
         trouves.append("nombre de pages")
     structures = _structure(avant), _structure(apres)
     trouves += [nom for nom in structures[0] if structures[0][nom] != structures[1][nom]]
-    return {"ecarts": trouves, "caracteres": sum(map(len, textes[0]))}
+    return {"ecarts": trouves, "caracteres": sum(len(fondu or seul) for seul, fondu in textes[0])}
 
 
 def comparer_livrable(avant: Path, apres: Path) -> dict | None:

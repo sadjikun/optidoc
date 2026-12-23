@@ -398,6 +398,74 @@ def test_un_montant_de_formulaire_change_part_en_revue(change, monkeypatch, sans
     assert [m["code"] for m in _rapport(_envoyer(_formulaire()))["motifs"]] == ["CONTENU_DIFFERENT"]
 
 
+def _annotation(pdf, type_, texte):
+    """Une annotation qui affiche `texte`."""
+    import pikepdf
+
+    N = pikepdf.Name
+    forme = pdf.make_stream(b"BT /F1 12 Tf 2 5 Td (" + texte + b") Tj ET")
+    forme.Type, forme.Subtype, forme.BBox = N.XObject, N.Form, [0, 0, 200, 20]
+    forme.Resources = pikepdf.Dictionary(Font=pikepdf.Dictionary(F1=pikepdf.Dictionary(
+        Type=N.Font, Subtype=N.Type1, BaseFont=N.Helvetica)))
+    return pdf.make_indirect(pikepdf.Dictionary(
+        Type=N.Annot, Subtype=N(type_), F=4, Rect=[72, 600, 272, 620],
+        AP=pikepdf.Dictionary(N=forme)))
+
+
+def _herite(*montants) -> bytes:
+    """Pages annotées dont le montant est dans une ressource portée par /Pages."""
+    import io
+
+    import pikepdf
+
+    N = pikepdf.Name
+    pdf = pikepdf.new()
+    formes = pikepdf.Dictionary()
+    for n, montant in enumerate(montants):
+        page = pdf.add_blank_page(page_size=(595, 842))
+        formes[f"/X{n}"] = _annotation(pdf, "/Stamp", b"Montant " + montant).AP.N
+        page.Contents = pdf.make_stream(b"q 1 0 0 1 72 700 cm /X%d Do Q" % n)
+        page.Annots = pikepdf.Array([_annotation(pdf, "/FreeText", b"NOTE%d" % n)])
+        del page.obj["/Resources"]
+    pdf.Root.Pages.Resources = pikepdf.Dictionary(XObject=formes)
+    tampon = io.BytesIO()
+    pdf.save(tampon)
+    return tampon.getvalue()
+
+
+def test_ressources_heritees_ni_fausse_alerte_ni_ecart_manque(tmp_path):
+    """Déjà vu : fondre les annotations faisait perdre à la page les ressources
+    héritées, donc son texte. Un document inchangé partait en revue."""
+    from app.moteur import contenu
+
+    original = _herite(MONTANT, MONTANT)
+    for profil in PROFILS:
+        controles = _rapport(_envoyer(original, profil=profil))["controles"]
+        assert controles["contenu"] == "PASSED", profil
+        assert controles["contenu_caracteres_compares"] >= 2 * len("Montant 500 000 F NOTE0")
+    avant, apres = tmp_path / "avant.pdf", tmp_path / "apres.pdf"
+    avant.write_bytes(original)
+    apres.write_bytes(_herite(MONTANT, CHANGE))
+    assert contenu.comparer(avant, apres)["ecarts"] == ["texte page 2"]
+
+
+@pytest.mark.parametrize("type_", ["/FileAttachment", "/Screen", "/Movie", "/RichMedia"])
+@pytest.mark.parametrize("texte, codes", [(b"Montant 5", ["CONTENU_DIFFERENT"]), (b"", [])])
+def test_annotation_retiree_avec_son_texte_part_en_revue(type_, texte, codes):
+    """Voulu : le désarmement a retiré un élément, et du texte visible avec."""
+    import io
+
+    import pikepdf
+
+    pdf = pikepdf.open(io.BytesIO(ORIGINAL))
+    pdf.pages[0].Annots = pikepdf.Array([_annotation(pdf, type_, texte)])
+    tampon = io.BytesIO()
+    pdf.save(tampon)
+    rapport = _rapport(_envoyer(tampon.getvalue()))
+    assert rapport["desarmement"]["verdict"] == "SANITIZED"
+    assert [m["code"] for m in rapport["motifs"]] == codes
+
+
 @pytest.fixture
 def sans_fork(monkeypatch):
     """Le worker n'a qu'un fil d'exécution, pytest plusieurs : macOS y interdit

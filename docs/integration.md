@@ -101,7 +101,7 @@ l'en-tête `X-OptiDoc-Rapport`, au schéma `RapportV1`.
 | `RENDU_DIFFERENT` | L'aspect du PDF livré s'écarte nettement de celui du PDF reçu. Peut aussi venir d'un élément visible retiré par le désarmement (vidéo, par exemple) | Comparer avec l'original, et garder l'original en cas de doute |
 | `RENDU_NON_VERIFIE` | La comparaison visuelle n'a pas pu se faire. Le PDF est livré, sans cette garantie | Faire comparer le résultat dans un environnement de lecture adapté |
 | `RENDU_PARTIEL` | `kyc`/`archivage` : aucun écart vu, mais une partie des pages seulement a été comparée (document de plus de 200 pages, ou très lent à afficher) | Parcourir le PDF livré |
-| `CONTENU_DIFFERENT` | Le texte, une valeur de formulaire ou un signet du PDF livré n'est pas celui du PDF reçu | Garder l'original, et comparer les montants, les dates et les noms |
+| `CONTENU_DIFFERENT` | Le texte, une valeur de formulaire ou un signet du PDF livré n'est pas celui du PDF reçu. Peut aussi venir d'une vidéo ou d'une pièce jointe retirée par le désarmement, si elle affichait du texte : `desarmement.retire` la cite alors | Garder l'original, et comparer les montants, les dates et les noms |
 | `CONTENU_NON_VERIFIE` | La comparaison du texte et des formulaires n'a pas abouti | Comparer le PDF livré avec l'original |
 | `RAPPORT_INCOHERENT` | Deux informations du rapport se contredisent. Ne devrait pas arriver | Vérifier la pièce à la main, et prévenir l'exploitant |
 | `CONTROLE_NON_EFFECTUE` | Un contrôle obligatoire n'a pas de résultat. Ne devrait pas arriver | Vérifier la pièce à la main, et prévenir l'exploitant |
