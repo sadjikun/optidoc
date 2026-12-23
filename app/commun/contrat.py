@@ -98,8 +98,8 @@ class Controles(_Strict):
     rendu_pages_comparees: int | None = Field(
         default=None, description="Pages comparées, sur `pages`. Depuis 1.1.")
     contenu: Literal["IDENTICAL", "PASSED", "DIFFERENT", "UNAVAILABLE"] | None = Field(
-        default=None, description="Texte de toutes les pages, valeurs du formulaire et signets, "
-        "comparés à ceux du PDF reçu. Ne voit pas le texte d'un scan ou d'une photo. Depuis 1.1.")
+        default=None, description="Texte de toutes les pages, champs et annotations "
+        "compris, valeurs du formulaire et signets, comparés à ceux du PDF reçu. Ne voit pas le texte d'un scan ou d'une photo. Depuis 1.1.")
     contenu_caracteres_compares: int | None = Field(
         default=None, description="0 : aucun texte à comparer (scan, photo). Depuis 1.1.")
 

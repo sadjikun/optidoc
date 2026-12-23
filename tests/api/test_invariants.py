@@ -324,6 +324,80 @@ def test_un_chiffre_change_part_en_revue(livre, ecart, monkeypatch, sans_fork):
     assert any(ecart in a for a in rapport["avertissements"])
 
 
+MONTANT, CHANGE = b"500 000 F", b"800 000 F"
+
+
+def _formulaire(valeur=MONTANT, apparence=MONTANT, note=MONTANT, riche=MONTANT, choix=MONTANT,
+                flux=True) -> bytes:
+    """Un champ dont la valeur est un flux, son apparence, et une note à l'écran."""
+    import io
+
+    import pikepdf
+
+    N = pikepdf.Name
+    pdf = pikepdf.new()
+    page = pdf.add_blank_page(page_size=(595, 842))
+    police = pikepdf.Dictionary(F1=pikepdf.Dictionary(
+        Type=N.Font, Subtype=N.Type1, BaseFont=N.Helvetica))
+
+    def dessin(texte):
+        forme = pdf.make_stream(b"BT /F1 12 Tf 2 5 Td (" + texte + b") Tj ET")
+        forme.Type, forme.Subtype, forme.BBox = N.XObject, N.Form, [0, 0, 200, 20]
+        forme.Resources = pikepdf.Dictionary(Font=police)
+        return pikepdf.Dictionary(N=forme)
+
+    def texte(contenu):
+        return pdf.make_stream(contenu) if flux else pikepdf.String(contenu.decode())
+
+    champ = pdf.make_indirect(pikepdf.Dictionary(
+        Type=N.Annot, Subtype=N.Widget, FT=N.Tx, T=pikepdf.String("montant"), F=4,
+        Rect=[72, 700, 272, 720], V=texte(valeur), RV=texte(riche), AP=dessin(apparence)))
+    liste = pdf.make_indirect(pikepdf.Dictionary(
+        FT=N.Ch, T=pikepdf.String("liste"), V=pikepdf.String("a"),
+        Opt=[[pikepdf.String("a"), pikepdf.String(choix.decode())]]))
+    page.Annots = pdf.make_indirect(pikepdf.Array([champ, pdf.make_indirect(pikepdf.Dictionary(
+        Type=N.Annot, Subtype=N.FreeText, F=4, Rect=[72, 600, 272, 620],
+        Contents=pikepdf.String("note"), AP=dessin(note)))]))
+    pdf.Root.AcroForm = pdf.make_indirect(pikepdf.Dictionary(Fields=[champ, liste]))
+    tampon = io.BytesIO()
+    pdf.save(tampon)
+    return tampon.getvalue()
+
+
+@pytest.mark.parametrize("flux", [True, False])
+@pytest.mark.parametrize("champ, ecart", [
+    ("valeur", "formulaire"), ("riche", "formulaire"), ("choix", "formulaire"),
+    ("apparence", "texte page 1"), ("note", "texte page 1")])
+def test_un_montant_de_formulaire_change_est_vu(champ, ecart, flux, tmp_path):
+    """Déjà vu : seule la description d'un flux était comparée, pas ce qu'il
+    contient, et le texte affiché par un champ n'était pas lu du tout."""
+    from app.moteur import contenu
+
+    avant, apres = tmp_path / "avant.pdf", tmp_path / "apres.pdf"
+    avant.write_bytes(_formulaire(flux=flux))
+    apres.write_bytes(_formulaire(flux=flux))
+    assert contenu.comparer(avant, apres)["ecarts"] == []
+    apres.write_bytes(_formulaire(flux=flux, **{champ: CHANGE}))
+    assert contenu.comparer(avant, apres)["ecarts"] == [ecart]
+
+
+@pytest.mark.parametrize("change", [{"valeur": CHANGE}, {"apparence": CHANGE}])
+def test_un_montant_de_formulaire_change_part_en_revue(change, monkeypatch, sans_fork):
+    from app.moteur import desarmement
+
+    vrai = desarmement.desarmer_fichier
+
+    def sabote(chemin):
+        chemin.write_bytes(_formulaire(**change))
+        return vrai(chemin)
+
+    for profil in PROFILS:  # sans sabotage : aucune fausse alerte
+        assert _rapport(_envoyer(_formulaire(), profil=profil))["controles"]["contenu"] in (
+            "PASSED", "IDENTICAL")
+    monkeypatch.setattr(desarmement, "desarmer_fichier", sabote)
+    assert [m["code"] for m in _rapport(_envoyer(_formulaire()))["motifs"]] == ["CONTENU_DIFFERENT"]
+
+
 @pytest.fixture
 def sans_fork(monkeypatch):
     """Le worker n'a qu'un fil d'exécution, pytest plusieurs : macOS y interdit

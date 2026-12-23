@@ -68,7 +68,7 @@
               }
             ],
             "default": null,
-            "description": "Texte de toutes les pages, valeurs du formulaire et signets, comparés à ceux du PDF reçu. Ne voit pas le texte d'un scan ou d'une photo. Depuis 1.1.",
+            "description": "Texte de toutes les pages, champs et annotations compris, valeurs du formulaire et signets, comparés à ceux du PDF reçu. Ne voit pas le texte d'un scan ou d'une photo. Depuis 1.1.",
             "title": "Contenu"
           },
           "contenu_caracteres_compares": {

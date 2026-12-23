@@ -135,8 +135,8 @@ Le rapport porte aussi :
   `DIFFERENT` ou `UNAVAILABLE`. `rendu_pages_comparees` dit combien de
   pages ont été regardées, sur `pages` : toutes en général, 200 au plus sur un gros document. Pour
   une image, la référence est sa conversion en PDF ;
-- la **comparaison du contenu** (`controles.contenu`) : le texte de toutes les pages, les valeurs du
-  formulaire et les signets. `contenu_caracteres_compares` à `0` veut dire qu'il n'y avait pas de texte
+- la **comparaison du contenu** (`controles.contenu`) : le texte de toutes les pages, y compris
+  celui qu'affichent les champs et les annotations, les valeurs du formulaire et les signets. `contenu_caracteres_compares` à `0` veut dire qu'il n'y avait pas de texte
   à comparer : sur un scan ou une photo, les chiffres sont des pixels et ce contrôle ne les lit pas ;
 - les **transformations**, dans l'ordre, en codes stables : `APPLIED` (a réécrit le fichier),
   `NOT_RETAINED` (essayée, résultat écarté) ou `NOT_APPLIED` (demandée, mais pas possible).
