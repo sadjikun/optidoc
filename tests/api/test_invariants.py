@@ -449,6 +449,99 @@ def test_ressources_heritees_ni_fausse_alerte_ni_ecart_manque(tmp_path):
     assert contenu.comparer(avant, apres)["ecarts"] == ["texte page 2"]
 
 
+def _repete(montant=MONTANT, annotee=True, heritage=True, tableau=False, imbrique=False) -> bytes:
+    """Trois pages, dont la première figure deux fois dans l'arbre."""
+    import io
+
+    import pikepdf
+
+    pdf = pikepdf.open(io.BytesIO(_herite(montant, MONTANT)))
+    racine = pdf.Root.Pages
+    # pikepdf recopie l'héritage sur les pages dès l'ouverture : on le rétablit.
+    ressources = racine.Kids[0].Resources
+    if heritage:
+        racine.Resources = ressources
+    for page in racine.Kids:
+        if not annotee:
+            del page["/Annots"]
+        if heritage:
+            del page["/Resources"]
+        if tableau:  # un tableau de contenus partagé par les deux répétitions
+            page.Contents = pdf.make_indirect(pikepdf.Array([page.Contents]))
+    premiere, seconde = racine.Kids
+    if imbrique:
+        fin = pdf.make_indirect(pikepdf.Dictionary(
+            Type=pikepdf.Name.Pages, Count=2, Kids=[seconde, premiere], Parent=racine))
+        racine.Kids = pikepdf.Array([premiere, fin])
+    else:
+        racine.Kids = pikepdf.Array([premiere, seconde, premiere])
+    racine.Count = 3
+    if tableau:
+        racine.Kids = pdf.make_indirect(racine.Kids)
+    tampon = io.BytesIO()
+    pdf.save(tampon)
+    return tampon.getvalue()
+
+
+@pytest.mark.parametrize("options", [
+    {c: bool(n >> i & 1) for i, c in enumerate(("annotee", "heritage", "tableau", "imbrique"))}
+    for n in range(16)], ids=lambda o: "-".join(c for c, oui in o.items() if oui) or "simple")
+def test_page_repetee_n_est_pas_un_cycle(options, tmp_path):
+    """Déjà vu : une page présente deux fois passait pour un cycle, et le
+    document sain partait en revue. Fondue deux fois, elle donnait un faux écart."""
+    from app.moteur import contenu
+    from app.worker import enfant
+
+    avant, apres = tmp_path / "avant.pdf", tmp_path / "apres.pdf"
+    avant.write_bytes(_repete(**options))
+    from pypdf import PdfReader
+
+    noeuds = PdfReader(avant).trailer["/Root"]["/Pages"]["/Kids"]  # le cas testé est le bon
+    assert ("/Resources" in noeuds[0].get_object()) != options["heritage"]
+    assert options["imbrique"] or noeuds[0] == noeuds[2]
+    for desarmer in (True, False):
+        rapport = enfant._traiter("compresser", avant, apres, False, None, desarmer)
+        assert (rapport.pages, rapport.controles["contenu"]) == (3, "PASSED"), rapport.avertissements
+        assert contenu.comparer(avant, apres)["ecarts"] == []
+    apres.write_bytes(_repete(CHANGE, **options))
+    assert contenu.comparer(avant, apres)["ecarts"] == ["texte page 1", "texte page 3"]
+
+
+def test_contenus_partages_par_deux_pages_distinctes(tmp_path):
+    """Le texte fondu dans une page apparaissait aussi dans l'autre."""
+    import pikepdf
+
+    from app.moteur import contenu
+    from app.worker import enfant
+
+    avant, apres = tmp_path / "avant.pdf", tmp_path / "apres.pdf"
+    avant.write_bytes(_herite(MONTANT, MONTANT))
+    with pikepdf.open(avant, allow_overwriting_input=True) as pdf:
+        un, deux = pdf.Root.Pages.Kids
+        un.Contents = deux.Contents = pdf.make_indirect(pikepdf.Array([un.Contents]))
+        pdf.save(avant)
+    fondus = [fondu for _, fondu in contenu._textes(avant)]
+    assert ["NOTE0" in t for t in fondus] == [True, False]
+    assert ["NOTE1" in t for t in fondus] == [False, True]
+    for desarmer in (True, False):
+        rapport = enfant._traiter("compresser", avant, apres, False, None, desarmer)
+        assert rapport.controles["contenu"] == "PASSED"
+
+
+def test_vrai_cycle_de_pages_non_compare(tmp_path):
+    import pikepdf
+
+    from app.moteur import contenu
+
+    chemin = tmp_path / "cycle.pdf"
+    chemin.write_bytes(_herite(MONTANT))
+    with pikepdf.open(chemin, allow_overwriting_input=True) as pdf:
+        pdf.Root.Pages.Kids.append(pdf.Root.Pages)
+        pdf.save(chemin)
+    with pytest.raises(ValueError, match="cyclique"):
+        contenu._sans_heritage(chemin)
+
+
 @pytest.mark.parametrize("type_", ["/FileAttachment", "/Screen", "/Movie", "/RichMedia"])
 @pytest.mark.parametrize("texte, codes", [(b"Montant 5", ["CONTENU_DIFFERENT"]), (b"", [])])
 def test_annotation_retiree_avec_son_texte_part_en_revue(type_, texte, codes):

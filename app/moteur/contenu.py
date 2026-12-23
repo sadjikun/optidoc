@@ -23,34 +23,59 @@ _PROFONDEUR_MAX = 30
 _CLES = ("/FT", "/V", "/RV", "/DV", "/AS", "/Opt")
 
 
-def _sans_heritage(chemin: Path) -> bytes | Path:
-    """Le PDF, où chaque page annotée porte elle-même ses ressources.
+def _isoler_pages(document, ajouter=None) -> bool:
+    """Chaque page annotée porte ses ressources et son tableau de contenus, et
+    aucune page ne sert deux fois : fondre l'une ne touche pas les autres.
 
-    Fondre les annotations fait perdre à une page les ressources (polices,
-    images) héritées du nœud /Pages : son texte disparaîtrait. On les recopie,
-    en mémoire, et seulement si le cas se présente."""
-    from pypdf import PdfReader, PdfWriter
-    from pypdf.generic import NameObject
+    Sans `ajouter`, ne change rien : dit seulement s'il y aurait à faire."""
+    from pypdf.generic import ArrayObject, DictionaryObject, NameObject
 
-    lecteur = PdfReader(chemin)
-    a_voir, vus, modifie = [(lecteur.trailer["/Root"]["/Pages"], None)], set(), False
+    a_faire = False
+    vus = {}  # garde les objets en vie : un `id` libéré pourrait resservir
+    a_voir = [(document["/Pages"].get_object(), None, None, 0)]
     while a_voir:
-        noeud, ressources = a_voir.pop()
-        noeud = noeud.get_object()
+        noeud, ressources, freres, rang = a_voir.pop()
         if id(noeud) in vus:
-            raise ValueError("arbre des pages cyclique")
-        vus.add(id(noeud))
+            if "/Kids" in noeud:
+                raise ValueError("arbre des pages cyclique")
+            # La même page, présente plusieurs fois : valide, et sans cycle.
+            a_faire = True
+            if ajouter:
+                noeud = DictionaryObject(noeud)
+                freres[rang] = ajouter(noeud)
+        vus[id(noeud)] = noeud
         if "/Resources" in noeud:
             ressources = noeud.raw_get("/Resources")
         elif ressources is not None and "/Annots" in noeud:
-            noeud[NameObject("/Resources")] = ressources
-            modifie = True
-        a_voir += [(enfant, ressources) for enfant in noeud.get("/Kids", [])]
-    if not modifie:
+            a_faire = True
+            if ajouter:
+                noeud[NameObject("/Resources")] = ressources
+        contenus = noeud["/Contents"] if {"/Annots", "/Contents"} <= noeud.keys() else None
+        if isinstance(contenus, list):
+            a_faire = a_faire or id(contenus) in vus
+            vus[id(contenus)] = contenus
+            if ajouter:
+                noeud[NameObject("/Contents")] = ArrayObject(contenus)
+        enfants = noeud["/Kids"] if "/Kids" in noeud else []  # `get` ne suit pas les références
+        a_voir += [(enfant.get_object(), ressources, enfants, n) for n, enfant in enumerate(enfants)]
+    return a_faire
+
+
+def _sans_heritage(chemin: Path) -> bytes | Path:
+    """Le PDF, prêt pour y fondre les annotations sans perdre ni répéter de texte.
+
+    Fondre fait perdre à une page les ressources (polices, images) héritées du
+    nœud /Pages : son texte disparaîtrait. Et le texte fondu dans une page
+    apparaîtrait aussi dans celles qui partagent ses contenus. On corrige une copie, en mémoire, si le cas se présente."""
+    from pypdf import PdfReader, PdfWriter
+
+    lecteur = PdfReader(chemin)
+    if not _isoler_pages(lecteur.trailer["/Root"]):
         return chemin
-    copie = io.BytesIO()
-    PdfWriter(clone_from=lecteur).write(copie)
-    return copie.getvalue()
+    copie, tampon = PdfWriter(clone_from=lecteur), io.BytesIO()
+    _isoler_pages(copie.root_object, copie._add_object)
+    copie.write(tampon)
+    return tampon.getvalue()
 
 
 def _textes(chemin: Path) -> list[tuple[str, str]]:
