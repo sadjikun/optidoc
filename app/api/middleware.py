@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+import logging
 import os
 import re
 import time
@@ -15,6 +16,8 @@ from starlette.datastructures import Headers, MutableHeaders
 from ..commun import limites, spool
 from . import metriques
 from .reponses import ErreurApi, probleme
+
+journal_erreur = logging.getLogger("optidoc.erreur")
 
 #: CSP de l'UI servie. `'unsafe-inline'` reste nécessaire (index.html embarque
 #: un <style> et un <script> inline) : la protection tient donc surtout à
@@ -72,9 +75,19 @@ def _autre_site(entetes: Headers) -> bool:
                                     entetes.get("x-forwarded-host", "").lower())
 
 
+#: Silence toléré au milieu d'un envoi ou d'une réponse : au-delà, l'appelant
+#: garderait sa place pour rien.
+_DELAI_SILENCE_S = 60
+
+
+class LectureAbandonnee(Exception):
+    """L'appelant ne lit plus la réponse, ou trop lentement."""
+
+
 class EntetesSurete:
     """Middleware ASGI pur : pose les en-têtes de sûreté sur CHAQUE réponse.
-    Le finally couvre aussi les transferts interrompus.
+    Le finally couvre aussi les transferts interrompus, y compris par nous : une
+    réponse que personne ne lit garderait la pièce sur le disque sans fin.
 
     - `X-Content-Type-Options: nosniff` : coupe le MIME-sniffing — un PDF/image
       polyglotte servi par l'API ne sera pas ré-interprété en HTML/JS ;
@@ -116,12 +129,14 @@ class EntetesSurete:
         }
         debut = time.monotonic()
         statut = "interrupted"
+        fin_reponse = None
+        abandon = False
         if mesurer:
             with metriques.verrou:
                 metriques.compteurs["active"] += 1
 
         async def _envoyer(message):
-            nonlocal statut
+            nonlocal statut, fin_reponse, abandon
             if message["type"] == "http.response.start":
                 statut = str(message["status"] // 100) + "xx"
                 entetes = MutableHeaders(raw=message["headers"])
@@ -134,13 +149,22 @@ class EntetesSurete:
                     entetes["Link"] = f'<{successeur}>; rel="successor-version"'
                 if entetes.get("content-type", "").startswith("text/html"):
                     entetes["Content-Security-Policy"] = _CSP_UI
-            await send(message)
+            fin_reponse = fin_reponse or time.monotonic() + limites.TRANSFERT_MAX_S
+            try:
+                with fail_after(min(_DELAI_SILENCE_S, max(0, fin_reponse - time.monotonic()))):
+                    await send(message)
+            except TimeoutError:
+                abandon = True
+                raise LectureAbandonnee from None
 
         try:
             await self.app(scope, receive, _envoyer)
-        except BaseException:
+        except BaseException as erreur:
             statut = "interrupted"
-            raise
+            # Le serveur ferme la connexion d'une réponse laissée incomplète.
+            if not (abandon and isinstance(erreur, Exception)):
+                raise
+            journal_erreur.warning("requete=%s réponse abandonnée : lue trop lentement", requete_id)
         finally:
             if mesurer:
                 with metriques.verrou:
@@ -157,9 +181,6 @@ _MARGE_ENVOI = 100_000
 
 #: Temps laissé à l'appelant pour finir son envoi après un refus.
 _DELAI_VIDANGE_S = 30
-
-#: Silence toléré au milieu d'un envoi : au-delà, il garderait sa place pour rien.
-_DELAI_SILENCE_S = 60
 
 
 def verifier_reglages() -> None:
@@ -203,6 +224,7 @@ class PlafondEnvoi:
         plafond = limites.TAILLE_MAX_OCTETS + _MARGE_ENVOI
         budget = limites.RECEPTION_MAX_OCTETS  # contient au moins un envoi : `verifier_reglages`
         recu, refuse, complet = 0, False, False
+        fin_envoi = time.monotonic() + limites.TRANSFERT_MAX_S
 
         def refuser(code="LIMITE_DEPASSEE", detail=None, headers=None):
             nonlocal refuse
@@ -224,11 +246,11 @@ class PlafondEnvoi:
             if not recu:
                 verifier_place(annonce)
             try:
-                with fail_after(_DELAI_SILENCE_S):
+                with fail_after(min(_DELAI_SILENCE_S, max(0, fin_envoi - time.monotonic()))):
                     message = await receive()
             except TimeoutError:
-                refuser("ENVOI_INTERROMPU", "plus rien reçu depuis "
-                        f"{_DELAI_SILENCE_S} s : envoi abandonné", {"Connection": "close"})
+                refuser("ENVOI_INTERROMPU", f"envoi abandonné : rien reçu depuis {_DELAI_SILENCE_S} s, "
+                        f"ou plus de {limites.TRANSFERT_MAX_S} s au total", {"Connection": "close"})
             octets = len(message.get("body", b""))
             if recu + octets > plafond:
                 refuser()

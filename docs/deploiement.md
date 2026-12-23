@@ -24,7 +24,8 @@ Attendez une réponse indiquant `transport: uds` et `isolation: landlock`. Ouvre
 |---|---|
 | Le service de traitement ne démarre pas | Consultez `docker compose logs worker` et la section Landlock. Ne retirez pas les protections pour faire passer la sonde. |
 | Le processus répond mais la disponibilité renvoie 503 | Vérifiez le canal local, l’isolation demandée et la connexion à l’antivirus si configuré. |
-| Les envois échouent sous charge | Distinguez un fichier trop gros (413) d’une capacité momentanément insuffisante (503 avec `Retry-After`). Comparez `optidoc_reception_bytes` au budget par processus. |
+| Les envois échouent sous charge | Distinguez un fichier trop gros (413) d’une capacité momentanément insuffisante (503 avec `Retry-After`). Comparez `optidoc_reception_bytes` au budget par processus, et `optidoc_waiting` au nombre de pièces permis en attente. |
+| Des fichiers restent dans le volume d’échange | `optidoc_request_directories` (sur `/metrics`) compte les dossiers présents. Sans pièce en cours (`optidoc_active` à 0), il doit valoir 0. Sinon, cherchez « Purge incomplète » dans les journaux ; un redémarrage de l’API fait le ménage. |
 
 Avant d’ouvrir l’accès aux applications, configurez la clé, le chiffrement des échanges et les limites de débit. Définissez les accès aux journaux et vérifiez la suppression des fichiers après une interruption. [Liste de contrôle sécurité](menaces_for_rssi.html).
 
@@ -89,10 +90,13 @@ en vigueur.
 | `OPTIDOC_MAX_PAGES` | `3000` | Pages maximales d'un PDF |
 | `OPTIDOC_MAX_PIXELS` | `150000000` | Pixels maximaux d'une image décodée (bombe de décompression) |
 | `OPTIDOC_DELAI_WORKER_S` | `300` | Délai mur d'un traitement (le worker est tué au-delà) |
-| `OPTIDOC_CONCURRENCE_MAX` | `4` | Traitements simultanés. Au-delà, l'API met les requêtes en attente ; un worker saturé répond 503 avec `Retry-After` |
+| `OPTIDOC_CONCURRENCE_MAX` | `4` | Traitements simultanés. Au-delà, l'API met les pièces en attente, un temps et un nombre bornés ; un worker saturé répond 503 avec `Retry-After` |
+| `OPTIDOC_ATTENTE_MAX_S` | `60` | Attente maximale d'un traitement libre. Au-delà : 503 avec `Retry-After` |
+| `OPTIDOC_ATTENTE_MAX_PIECES` | `100` | Pièces en attente d'un traitement. Au-delà : 503 avec `Retry-After`. Vaut pour un processus |
+| `OPTIDOC_TRANSFERT_MAX_S` | `600` | Durée maximale d'un envoi, et d'une réponse. Au-delà, l'envoi est refusé (408) ou la réponse coupée. 60 s sans aucun octet suffisent aussi. À augmenter si de gros fichiers passent par des liaisons lentes : 100 Mo en 600 s demandent environ 170 Ko/s |
 | `OPTIDOC_CPU_MAX_S` | `300` | Plafond CPU d'un worker (RLIMIT_CPU) |
 | `OPTIDOC_SORTIE_MAX_MO` | `500` | Taille maximale d'un fichier écrit par le worker |
-| `OPTIDOC_CLAMAV_DELAI_S` | `30` | Délai du scan clamd |
+| `OPTIDOC_CLAMAV_DELAI_S` | `30` | Délai pour envoyer le fichier à clamd, puis autant pour sa réponse |
 | `OPTIDOC_PIKEPDF_QUALITE` | `40` | Qualité JPEG de la recompression |
 
 Une valeur invalide (`abc`, `0`) arrête le démarrage avec un message : elle n'est jamais ignorée.

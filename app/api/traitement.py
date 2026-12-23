@@ -9,14 +9,15 @@ import hashlib
 import logging
 import re
 import time
+from contextlib import asynccontextmanager
 from pathlib import Path
 
-from anyio import to_thread
+from anyio import fail_after, to_thread
 from fastapi import HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 
 from ..commun import contrat, limites, spool
-from . import antivirus, entete, transport
+from . import antivirus, entete, metriques, transport
 from .decision import motifs_revue
 from .middleware import attribuer_id
 from .reponses import ErreurApi, disque_plein
@@ -27,6 +28,27 @@ journal_erreur = logging.getLogger("optidoc.erreur")
 #: Borne le nombre de workers de parsing simultanés (le modèle sous-processus
 #: rend le décodage réellement parallèle) — évite N décodages lourds concurrents.
 _SEMAPHORE = asyncio.Semaphore(limites.CONCURRENCE_MAX)
+
+
+@asynccontextmanager
+async def _place_de_traitement():
+    """Attend un traitement libre, un temps borné et parmi un nombre borné de pièces."""
+    def refuser():
+        raise ErreurApi("CAPACITE_ATTEINTE", "trop de pièces en attente, réessayer",
+                        {"Retry-After": "5"})
+
+    if _SEMAPHORE.locked() and metriques.compteurs["attente"] >= limites.ATTENTE_MAX_PIECES:
+        refuser()
+    with metriques.suivre("attente"):
+        try:
+            with fail_after(limites.ATTENTE_MAX_S):
+                await _SEMAPHORE.acquire()
+        except TimeoutError:
+            refuser()
+    try:
+        yield
+    finally:
+        _SEMAPHORE.release()
 
 
 def _sha256(chemin: Path) -> str:
@@ -66,7 +88,7 @@ async def traiter_fichier(
         # sous-processus local (dev/test) — dans les deux cas en groupe de
         # processus, tué net au délai, qpdf compris.
         attente = time.monotonic()
-        async with _SEMAPHORE:
+        async with _place_de_traitement():
             if antivirus.actif():
                 try:
                     await to_thread.run_sync(antivirus.scanner, entree)

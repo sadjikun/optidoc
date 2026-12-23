@@ -46,9 +46,7 @@ async def normaliser(
     return await traiter_fichier(
         request, fichier, extension,
         "compresser" if extension == ".pdf" else "normaliser_image",
-        desarmer=profil in ("kyc", "archivage"), pdfa=profil == "archivage",
-        taille_cible=10 if profil == "messagerie" else None,
-        profil=profil,
+        **contrat.EXIGENCES[profil], profil=profil,
     )
 
 
@@ -66,6 +64,7 @@ def info() -> dict:
             "pages_max": limites.MAX_PAGES,
             "pixels_max": limites.LIMITE_PIXELS,
             "delai_max_s": limites.DELAI_WORKER_S,
+            "attente_max_s": limites.ATTENTE_MAX_S,
         },
         "authentification": bool(os.environ.get("OPTIDOC_API_KEY")),
     }

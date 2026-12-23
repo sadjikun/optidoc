@@ -22,7 +22,7 @@ def test_saturation_et_liberation(monkeypatch):
     conn = Mock()
     conn.__enter__ = Mock()
     conn.__exit__ = Mock(return_value=False)
-    monkeypatch.setattr(worker_server.lanceur, "lire_ligne", lambda _: b'{}')
+    monkeypatch.setattr(worker_server.lanceur, "lire_ligne", lambda *_: b'{}')
     with places:
         worker_server._traiter_connexion(conn)
         conn.sendall.assert_called_once_with(b'{"statut":"sature"}\n')

@@ -7,6 +7,9 @@ par le worker confiné, plus bas. Regroupés ici pour être audités d'un coup.
 Réglables par variables d'environnement (déploiement on-prem) :
 - OPTIDOC_TAILLE_MAX_MO   (défaut 100)  — plafond d'un fichier déposé
 - OPTIDOC_RECEPTION_MAX_MO (défaut 900) — total des envois présents
+- OPTIDOC_TRANSFERT_MAX_S (défaut 600) — durée d'un envoi, ou d'une réponse
+- OPTIDOC_ATTENTE_MAX_S   (défaut 60)  — attente d'un traitement libre
+- OPTIDOC_ATTENTE_MAX_PIECES (défaut 100) — pièces en attente
 - OPTIDOC_MAX_PIXELS      (défaut 150e6) — pixels décodés max d'une image
 - OPTIDOC_MAX_PAGES       (défaut 3000)  — pages max d'un PDF
 
@@ -38,6 +41,16 @@ TAILLE_MAX_OCTETS = _entier_env("OPTIDOC_TAILLE_MAX_MO", 100) * 1_000_000
 #: Octets de tous les envois présents en même temps dans l'API (503 au-delà).
 #: À garder sous la taille de `/tmp`, où ils sont reçus (1 Gio dans compose).
 RECEPTION_MAX_OCTETS = _entier_env("OPTIDOC_RECEPTION_MAX_MO", 900) * 1_000_000
+
+#: Durée maximale d'un envoi, et d'une réponse. Le silence est borné à part : sans
+#: ce total, un appelant qui envoie ou lit un octet par minute garderait ses
+#: fichiers chez nous sans fin.
+TRANSFERT_MAX_S = _entier_env("OPTIDOC_TRANSFERT_MAX_S", 600)
+
+#: Attente d'un traitement libre, en temps et en nombre de pièces (503 au-delà).
+#: Mieux vaut un refus rapide qu'une réponse après le départ de l'appelant.
+ATTENTE_MAX_S = _entier_env("OPTIDOC_ATTENTE_MAX_S", 60)
+ATTENTE_MAX_PIECES = _entier_env("OPTIDOC_ATTENTE_MAX_PIECES", 100)
 
 #: Taille des morceaux lus en flux : la lecture s'arrête dès le plafond franchi,
 #: sans jamais charger l'upload entier en mémoire.

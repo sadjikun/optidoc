@@ -34,7 +34,7 @@ public class Normaliser {
         corps.write(("\r\n--" + frontiere + "--\r\n").getBytes(StandardCharsets.UTF_8));
 
         HttpRequest.Builder requete = HttpRequest.newBuilder(URI.create(url + "/v1/normaliser?profil=" + profil))
-                .timeout(Duration.ofSeconds(330))
+                .timeout(Duration.ofSeconds(450))
                 .header("Content-Type", "multipart/form-data; boundary=" + frontiere)
                 .header("X-Request-ID", UUID.randomUUID().toString())
                 .POST(HttpRequest.BodyPublishers.ofByteArray(corps.toByteArray()));

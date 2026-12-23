@@ -44,10 +44,10 @@ def _traiter_connexion(conn: socket.socket) -> None:
     verdict : toute erreur inattendue devient un statut « erreur »."""
     with conn:
         try:
-            conn.settimeout(5)
-            brut = lanceur.lire_ligne(conn)
+            brut = lanceur.lire_ligne(conn, 5)
             if not brut:
                 return
+            conn.settimeout(5)
             requete = json.loads(brut)
             if requete.get("operation") == "ping":
                 conn.sendall((json.dumps({"statut": "pong", "isolation": _ISOLATION}) + "\n").encode())

@@ -11,6 +11,7 @@ import os
 import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 #: Dossier contenant le package `app`, passé en `cwd` pour que `python -m
@@ -18,14 +19,26 @@ from pathlib import Path
 _RACINE = Path(__file__).resolve().parents[2]
 
 
-def lire_ligne(sock) -> bytes:
+#: Un verdict fait quelques Ko. Un worker piraté ne doit pas pouvoir remplir la
+#: mémoire de l'API avec une ligne sans fin.
+_LIGNE_MAX_OCTETS = 4_000_000
+
+
+def lire_ligne(sock, delai_s: float) -> bytes:
     """Lit une ligne (jusqu'au \\n) sur un socket — cadrage du protocole UDS.
 
     Le protocole = une requête/réponse = un objet JSON sur une ligne (json.dumps
     n'émet jamais de \\n littéral, il l'échappe). Partagé par le client (API) et
-    le serveur (superviseur worker)."""
+    le serveur (superviseur worker). `delai_s` borne la ligne entière, pas chaque
+    morceau. Lève TimeoutError ou ValueError."""
+    fin = time.monotonic() + delai_s
     tampon = bytearray()
-    while b"\n" not in tampon:
+    while b"\n" not in tampon[-4096:]:
+        if len(tampon) > _LIGNE_MAX_OCTETS:
+            raise ValueError("ligne trop longue")
+        if (reste := fin - time.monotonic()) <= 0:
+            raise TimeoutError("ligne incomplète")
+        sock.settimeout(reste)
         morceau = sock.recv(4096)
         if not morceau:
             break

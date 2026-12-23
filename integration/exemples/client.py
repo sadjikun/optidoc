@@ -45,7 +45,7 @@ def normaliser(chemin: Path, profil: str = "kyc", requete_id: str | None = None,
         with chemin.open("rb") as flux:
             reponse = httpx.post(f"{URL}/v1/normaliser", params={"profil": profil},
                                  headers=entetes, files={"fichier": (chemin.name, flux)},
-                                 timeout=330)  # > délai worker par défaut (300 s)
+                                 timeout=450)  # > attente + antivirus + traitement, aux réglages par défaut
         if reponse.status_code == 503 and "Retry-After" in reponse.headers:
             time.sleep(float(reponse.headers["Retry-After"]))
             continue

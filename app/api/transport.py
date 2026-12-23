@@ -46,10 +46,11 @@ def _dispatch_uds(operation, entree, sortie, pdfa, taille_cible, desarmer) -> di
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
         # marge au-delà du délai worker : le superviseur borne déjà le traitement,
         # ce timeout ne protège que d'un superviseur muet
-        sock.settimeout(limites.DELAI_WORKER_S + 30)
+        delai = limites.DELAI_WORKER_S + 30
+        sock.settimeout(delai)
         sock.connect(_SOCKET)
         sock.sendall((json.dumps(requete, ensure_ascii=True) + "\n").encode("ascii"))
-        brut = lanceur.lire_ligne(sock)
+        brut = lanceur.lire_ligne(sock, delai)
     if not brut:
         return {"statut": "erreur", "detail": "worker: réponse vide"}
     return json.loads(brut)
@@ -128,7 +129,7 @@ def _isolation_annoncee() -> str:
             sock.settimeout(2)
             sock.connect(_SOCKET)
             sock.sendall(b'{"operation":"ping"}\n')
-            reponse = json.loads(lanceur.lire_ligne(sock))
+            reponse = json.loads(lanceur.lire_ligne(sock, 2))
         if reponse.get("statut") != "pong":
             raise ValueError("réponse inattendue du worker")
         return reponse.get("isolation", "aucune")

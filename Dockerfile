@@ -31,4 +31,6 @@ RUN mkdir -p /spool && chown optidoc:optidoc /spool
 USER optidoc
 
 EXPOSE 8000
-CMD ["uvicorn", "app.api.application:app", "--host", "0.0.0.0", "--port", "8000"]
+# Arrêt : 6 s laissées aux pièces en cours, puis purge. Sans cette borne, un appelant
+# qui ne lit pas sa réponse bloque l'arrêt, et Docker tue le service avant la purge.
+CMD ["uvicorn", "app.api.application:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-graceful-shutdown", "6"]

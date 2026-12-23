@@ -174,7 +174,7 @@ interne du serveur.
 | `ORIGINE_REFUSEE` | 403 | Envoi fait par la page d'un autre site web, sur un serveur sans clé. Appeler OptiDoc depuis votre serveur, ou configurer une clé |
 | `RESSOURCE_INTROUVABLE` | 404 | Vérifier l'URL |
 | `METHODE_NON_AUTORISEE` | 405 | Vérifier la méthode HTTP |
-| `ENVOI_INTERROMPU` | 408 | Plus rien reçu pendant 60 s au milieu de l'envoi : vérifier le réseau, puis renvoyer |
+| `ENVOI_INTERROMPU` | 408 | Plus rien reçu pendant 60 s au milieu de l'envoi, ou envoi de plus de 600 s : vérifier le réseau, puis renvoyer |
 | `LIMITE_DEPASSEE` | 413 | Fichier trop gros (refusé pendant l'envoi), image trop grande, ou document trop lourd une fois décompressé (voir `/v1/info`) |
 | `PARAMETRE_INVALIDE` | 422 | Requête mal formée (détail dans `erreurs`) |
 | `DOCUMENT_ILLISIBLE` | 422 | Fichier corrompu, tronqué, ou d'un autre format que ceux acceptés (un PNG nommé `.pdf`, un TIFF ou un WebP nommé `.jpg`). Ces cas ne sont pas distingués : redemander le fichier |
@@ -186,7 +186,7 @@ interne du serveur.
 | `ANTIVIRUS_REFUS` | 422 | Fichier refusé par l'antivirus |
 | `DOCUMENT_REFUSE` | 422 | Autre refus motivé (voir `detail`) |
 | `ERREUR_INTERNE` | 500 | Incident : transmettre `requete_id` à l'exploitant |
-| `CAPACITE_ATTEINTE` | 503 | Saturé (traitements ou envois en cours). Peut arriver avant ou pendant l'envoi : réessayer après `Retry-After` (en secondes) |
+| `CAPACITE_ATTEINTE` | 503 | Saturé (traitements, attente ou envois en cours). Peut arriver avant, pendant ou jusqu'à 60 s après l'envoi : réessayer après `Retry-After` (en secondes) |
 | `ANTIVIRUS_INDISPONIBLE` | 503 | Antivirus injoignable (posture fail-closed) : réessayer plus tard (pas de `Retry-After`) |
 | `SERVICE_INDISPONIBLE` | 503 | Service non prêt : réessayer plus tard (pas de `Retry-After`) |
 
@@ -197,9 +197,13 @@ interne du serveur.
     dans les erreurs et dans le journal d'audit. Sans lui, OptiDoc en génère un.
   - **Un identifiant hors format n'est pas refusé : il est remplacé par un identifiant
     généré.** Validez le format avant l'envoi, ou comparez l'en-tête reçu à celui envoyé.
-- **Délai client** : réglez-le au-delà du délai de traitement du serveur
-  (`limites.delai_max_s` dans `/v1/info`, 300 s par défaut), par exemple 330 s. Dans nos
+- **Délai client** : réglez-le au-delà de l'attente et du traitement réunis
+  (`limites.attente_max_s` + `limites.delai_max_s` dans `/v1/info`, 360 s par défaut), plus
+  une minute si un antivirus est branché : par exemple 450 s. Dans nos
   essais, une pièce prend en général moins d'une seconde.
+- **Transferts lents** : un envoi ou une lecture de réponse s'arrête après 60 s sans aucun
+  octet, ou après 600 s au total (réglable). L'envoi reçoit alors un `408` ; une réponse est
+  coupée. Lisez toute la réponse avant de traiter le PDF, et vérifiez `sortie_sha256`.
 - **Déconnexion** : si le client coupe la connexion, le traitement en cours va à son terme,
   puis tout est purgé. Rien n'est conservé et il n'y a rien à annuler.
 - **Réessais** : uniquement sur `503`, et une fois sur `408`. Pour `CAPACITE_ATTEINTE`, attendre `Retry-After`

@@ -346,7 +346,20 @@
       "Limites": {
         "additionalProperties": false,
         "properties": {
+          "attente_max_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Attente d'un traitement libre, avant `delai_max_s`. 503 au-delà.",
+            "title": "Attente Max S"
+          },
           "delai_max_s": {
+            "description": "Traitement, une fois commencé.",
             "title": "Delai Max S",
             "type": "integer"
           },

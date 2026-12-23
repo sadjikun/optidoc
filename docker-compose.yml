@@ -63,7 +63,7 @@ services:
   api:
     image: ${OPTIDOC_IMAGE:-optidoc:0.8.0}
     pull_policy: never
-    command: ["uvicorn", "app.api.application:app", "--host", "0.0.0.0", "--port", "8000"]
+    command: ["uvicorn", "app.api.application:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-graceful-shutdown", "6"]
     environment:
       <<: *limites
       OPTIDOC_WORKER_SOCKET: /spool/worker.sock   # -> transport UDS (pas de sous-processus local)
@@ -71,6 +71,10 @@ services:
       OPTIDOC_ISOLATION_EXIGEE: "1"        # aucun document traité si le worker n'est pas isolé
       # Total des envois présents (503 au-delà). À garder sous la taille de /tmp.
       OPTIDOC_RECEPTION_MAX_MO: ${OPTIDOC_RECEPTION_MAX_MO:-900}
+      # Attente d'un traitement libre, et durée d'un envoi ou d'une réponse.
+      OPTIDOC_ATTENTE_MAX_S: ${OPTIDOC_ATTENTE_MAX_S:-60}
+      OPTIDOC_ATTENTE_MAX_PIECES: ${OPTIDOC_ATTENTE_MAX_PIECES:-100}
+      OPTIDOC_TRANSFERT_MAX_S: ${OPTIDOC_TRANSFERT_MAX_S:-600}
       OPTIDOC_CLAMAV: ${OPTIDOC_CLAMAV:-}
       OPTIDOC_CLAMAV_DELAI_S: ${OPTIDOC_CLAMAV_DELAI_S:-30}
       # Vide = API sans authentification (avertissement au démarrage) : acceptable

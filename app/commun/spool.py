@@ -33,6 +33,11 @@ def creer(racine):
     return path, _verrouiller(path)
 
 
+def compter(racine):
+    """Dossiers de requête présents. None sans volume dédié : /tmp est partagé."""
+    return sum(1 for _ in Path(racine).glob("optidoc-req-*")) if racine else None
+
+
 def recuperer(racine):
     # Seulement le volume dédié, jamais le /tmp général.
     if not racine:

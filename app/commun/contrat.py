@@ -35,6 +35,15 @@ PROFILS: dict[str, str] = {
 }
 
 
+#: Ce que chaque profil exige du traitement, et donc de la décision.
+EXIGENCES: dict[str, dict] = {
+    "kyc": {"pdfa": False, "desarmer": True, "taille_cible": None},
+    "archivage": {"pdfa": True, "desarmer": True, "taille_cible": None},
+    "optimisation": {"pdfa": False, "desarmer": False, "taille_cible": None},
+    "messagerie": {"pdfa": False, "desarmer": False, "taille_cible": 10},
+}
+
+
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -172,7 +181,9 @@ class Limites(_Strict):
     taille_max_octets: int
     pages_max: int
     pixels_max: int
-    delai_max_s: int
+    delai_max_s: int = Field(description="Traitement, une fois commencé.")
+    attente_max_s: int | None = Field(
+        default=None, description="Attente d'un traitement libre, avant `delai_max_s`. 503 au-delà.")
 
 
 class Info(_Strict):

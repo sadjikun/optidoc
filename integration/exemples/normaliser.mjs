@@ -24,7 +24,7 @@ export async function normaliser(chemin, profil = "kyc", { requeteId = randomUUI
     const formulaire = new FormData();
     formulaire.append("fichier", new Blob([octets]), basename(chemin));
     const reponse = await fetch(`${URL_BASE}/v1/normaliser?profil=${profil}`, {
-      method: "POST", headers: entetes, body: formulaire, signal: AbortSignal.timeout(330_000),
+      method: "POST", headers: entetes, body: formulaire, signal: AbortSignal.timeout(450_000),
     });
     if (reponse.status === 503 && reponse.headers.has("retry-after")) {
       await new Promise((r) => setTimeout(r, Number(reponse.headers.get("retry-after")) * 1000));

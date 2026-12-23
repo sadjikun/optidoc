@@ -16,12 +16,13 @@ import shutil
 import tempfile
 from contextlib import asynccontextmanager
 
+from anyio import move_on_after, sleep
 from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
 
 from .. import __version__
 from ..commun import contrat, limites, spool
-from . import reponses, transport
+from . import metriques, reponses, transport
 from .middleware import EntetesSurete, PlafondEnvoi, verifier_reglages
 from .routes import exploitation, historique, v1
 
@@ -56,6 +57,11 @@ async def _vie(app):
             "réservé au développement ; en production, utiliser docker-compose.yml"
         )
     yield
+    # Arrêt : le serveur vient d'annuler les requêtes restantes et va se tuer.
+    # Leur laisser le temps d'effacer leurs fichiers.
+    with move_on_after(2):
+        while metriques.compteurs["active"]:
+            await sleep(0.02)
 
 
 app = FastAPI(
