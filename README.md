@@ -137,5 +137,4 @@ python3.13 -m venv .venv
 
 Les règles à respecter pour modifier le code sont dans [`AGENTS.md`](AGENTS.md).
 
-Licence : [Apache-2.0](LICENSE). Les bibliothèques installées gardent la leur : en particulier,
-la version compilée de `pillow-heif` (lecture des photos HEIC) est sous GPLv2. À prendre en compte avant de redistribuer l'image Docker.
+Licence : [Apache-2.0](LICENSE). Les bibliothèques installées gardent la leur.
