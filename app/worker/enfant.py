@@ -149,12 +149,9 @@ def _decrire_signatures(sortie: Path) -> list[dict]:
         return []
 
 
-def _controler_contenu(reference: Path, sortie: Path, rapport) -> None:
+def noter_contenu(mesure: dict | None, rapport) -> None:
     """Le fichier LIVRÉ dit-il la même chose ? Un chiffre changé ne se voit pas
     à la comparaison d'aspect. Écart ou échec : signalé, et la pièce part en revue."""
-    from ..moteur import contenu
-
-    mesure = contenu.comparer_livrable(reference, sortie)
     if mesure is None:
         rapport.controles["contenu"] = "UNAVAILABLE"
         rapport.avertissements.append("texte et formulaires non comparés à l'original")
@@ -166,19 +163,9 @@ def _controler_contenu(reference: Path, sortie: Path, rapport) -> None:
             "contenu différent de l'original : " + ", ".join(mesure["ecarts"]))
 
 
-def controler_rendu(reference: Path, sortie: Path, rapport) -> None:
-    """Le fichier LIVRÉ ressemble-t-il au fichier reçu ?
-
-    Le moteur compare déjà ses candidats, mais la réparation, le PDF/A et le
-    désarmement réécrivent encore après lui. On ne refuse pas le document : on
-    dit ce qui a été constaté, et la décision passe en revue."""
-    if filecmp.cmp(reference, sortie, shallow=False):
-        rapport.controles["rendu"] = rapport.controles["contenu"] = "IDENTICAL"
-        return
-    _controler_contenu(reference, sortie, rapport)
+def noter_rendu(mesure: dict | None, rapport) -> None:
     from ..moteur import rendu
 
-    mesure = rendu.comparer_livrable(reference, sortie)
     if mesure is None or not mesure["pages_verifiees"]:
         rapport.controles["rendu"] = "UNAVAILABLE"
         rapport.avertissements.append(
@@ -194,6 +181,21 @@ def controler_rendu(reference: Path, sortie: Path, rapport) -> None:
         rapport.controles["rendu"] = "PARTIAL"
     else:
         rapport.controles["rendu"] = "PASSED"
+
+
+def controler_rendu(reference: Path, sortie: Path, rapport) -> None:
+    """Le fichier LIVRÉ ressemble-t-il au fichier reçu ?
+
+    Le moteur compare déjà ses candidats, mais la réparation, le PDF/A et le
+    désarmement réécrivent encore après lui. On ne refuse pas le document : on
+    dit ce qui a été constaté, et la décision passe en revue."""
+    if filecmp.cmp(reference, sortie, shallow=False):
+        rapport.controles["rendu"] = rapport.controles["contenu"] = "IDENTICAL"
+        return
+    from ..moteur import contenu, rendu
+
+    noter_contenu(contenu.comparer_livrable(reference, sortie), rapport)
+    noter_rendu(rendu.comparer_livrable(reference, sortie), rapport)
 
 
 def controler_sortie(sortie, rapport, *, pdfa: bool = False, recuperation: bool = False):

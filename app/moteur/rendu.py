@@ -88,9 +88,10 @@ def _ordre(nombre_pages: int, maximum: int) -> list[int]:
 
 
 def pire_ecart(avant: Path, apres: Path, pages_max: int = PAGES_VERIFIEES_MAX,
-               budget_s: float | None = None) -> dict:
+               budget_s: float | None = None, arret: int | None = None) -> dict:
     """Compare le rendu de deux PDF page à page, jusqu'à `pages_max` pages ou
-    `budget_s` secondes (au moins une page).
+    `budget_s` secondes (au moins une page). `arret` : s'arrêter après ce nombre de
+    pages, prises dans le même ordre.
 
     Retourne {'ecart_moyen': float, 'ecart_tuile': float, 'page': int,
     'pages_verifiees': int, 'pages_total': int} — les pires valeurs
@@ -111,6 +112,8 @@ def pire_ecart(avant: Path, apres: Path, pages_max: int = PAGES_VERIFIEES_MAX,
         for index in _ordre(total, pages_max):
             if fin and resultat["pages_verifiees"] and time.monotonic() > fin:
                 break
+            if arret is not None and resultat["pages_verifiees"] >= max(1, arret):
+                break
             rendu_avant = pdf_avant[index].render(scale=echelle).to_pil().convert("RGB")
             rendu_apres = pdf_apres[index].render(scale=echelle).to_pil().convert("RGB")
             moyen, tuile = _ecarts_page(rendu_avant, rendu_apres)
@@ -128,3 +131,9 @@ def pire_ecart(avant: Path, apres: Path, pages_max: int = PAGES_VERIFIEES_MAX,
 def comparer_livrable(avant: Path, apres: Path) -> dict | None:
     """`pire_ecart` sur le fichier livré, ou None si la mesure n'a pas abouti."""
     return executer(pire_ecart, (avant, apres, PAGES_FINALES_MAX, BUDGET_FINAL_S), _DELAI_FINAL_S)
+
+
+def recomparer(avant: Path, apres: Path, pages: int | None, delai_s: float) -> dict | None:
+    """La même comparaison, sur les `pages` mêmes pages : le résultat ne dépend pas
+    de la vitesse de la machine."""
+    return executer(pire_ecart, (avant, apres, PAGES_FINALES_MAX, None, pages), delai_s)

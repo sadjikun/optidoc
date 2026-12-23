@@ -122,7 +122,8 @@ docker run --rm --network none -v "$PWD:/pieces:ro" optidoc:0.8.0 \
   python -m app.outils.verifier_rapport /pieces/original.jpg /pieces/recu.pdf /pieces/rapport.json
 ```
 
-Code de sortie : `0` tout correspond, `1` au moins un écart, `2` vérification impossible.
+Code de sortie : `0` tout correspond, `1` au moins un écart constaté, `2` vérification impossible
+(fichier illisible, profil inconnu, comparaison non aboutie). **`2` ne dit rien contre le rapport.**
 Il refait les empreintes, les tailles, les pages, la signature, le contenu actif, la comparaison
 avec l'original et la décision. Il affiche ce qu'il ne peut pas refaire (durées, étapes suivies).
 Utilisez la même version d'OptiDoc que celle du traitement. Le rapport n'est pas signé : l'outil

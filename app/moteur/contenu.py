@@ -174,6 +174,6 @@ def comparer(avant: Path, apres: Path) -> dict:
     return {"ecarts": trouves, "caracteres": sum(len(fondu or seul) for seul, fondu in textes[0])}
 
 
-def comparer_livrable(avant: Path, apres: Path) -> dict | None:
+def comparer_livrable(avant: Path, apres: Path, delai_s: float = _DELAI_S) -> dict | None:
     """`comparer` sur le fichier livré, ou None si la comparaison n'a pas abouti."""
-    return executer(comparer, (avant, apres), _DELAI_S)
+    return executer(comparer, (avant, apres), delai_s)
